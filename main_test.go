@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -54,6 +56,96 @@ func TestApplicationVersionMatchesVersionFile(t *testing.T) {
 	}
 }
 
+func TestIsNewerVersion(t *testing.T) {
+	tests := []struct {
+		name    string
+		current string
+		latest  string
+		want    bool
+		wantErr bool
+	}{
+		{name: "new patch", current: "1.3.0", latest: "v1.3.1", want: true},
+		{name: "new minor", current: "1.3.9", latest: "1.4.0", want: true},
+		{name: "new major", current: "1.9.9", latest: "2.0.0", want: true},
+		{name: "numeric comparison", current: "1.9.9", latest: "1.10.0", want: true},
+		{name: "same version", current: "1.3.0", latest: "v1.3.0", want: false},
+		{name: "release name prefix", current: "1.3.0", latest: "AltCmd1.3.1", want: true},
+		{name: "same version with release name prefix", current: "1.3.0", latest: "AltCmd1.3.0", want: false},
+		{name: "release name dash and v prefixes", current: "1.3.0", latest: "AltCmd-v1.3.1", want: true},
+		{name: "older patch", current: "1.3.1", latest: "1.3.0", want: false},
+		{name: "older major", current: "2.0.0", latest: "1.9.9", want: false},
+		{name: "incomplete latest", current: "1.3.0", latest: "1.4", wantErr: true},
+		{name: "prerelease latest", current: "1.3.0", latest: "1.4.0-beta", wantErr: true},
+		{name: "invalid current", current: "dev", latest: "1.4.0", wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := isNewerVersion(tt.current, tt.latest)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("isNewerVersion(%q, %q) error = %v, wantErr %v", tt.current, tt.latest, err, tt.wantErr)
+			}
+			if got != tt.want {
+				t.Fatalf("isNewerVersion(%q, %q) = %v, want %v", tt.current, tt.latest, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestIsSameVersion(t *testing.T) {
+	tests := []struct {
+		name   string
+		first  string
+		second string
+		want   bool
+	}{
+		{name: "same normalized version", first: "AltCmd1.4.0", second: "v1.4.0", want: true},
+		{name: "different versions", first: "1.4.0", second: "1.4.1", want: false},
+		{name: "empty versions", first: "", second: "", want: false},
+		{name: "invalid versions", first: "dev", second: "dev", want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := isSameVersion(tt.first, tt.second); got != tt.want {
+				t.Fatalf("isSameVersion(%q, %q) = %v, want %v", tt.first, tt.second, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestQueryLatestRelease(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got, want := r.Header.Get("Accept"), "application/vnd.github+json"; got != want {
+			t.Errorf("Accept header = %q, want %q", got, want)
+		}
+		if got, want := r.Header.Get("User-Agent"), "AltCmd/1.3.0"; got != want {
+			t.Errorf("User-Agent header = %q, want %q", got, want)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"tag_name":"AltCmd1.4.0","html_url":"https://github.com/lylyong/AltCmd/releases/tag/AltCmd1.4.0"}`))
+	}))
+	defer server.Close()
+
+	latest, available, err := queryLatestRelease(server.Client(), server.URL, "1.3.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if latest != "1.4.0" || !available {
+		t.Fatalf("queryLatestRelease() = (%q, %v), want (%q, true)", latest, available, "1.4.0")
+	}
+}
+
+func TestQueryLatestReleaseRejectsHTTPError(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "unavailable", http.StatusServiceUnavailable)
+	}))
+	defer server.Close()
+
+	if _, _, err := queryLatestRelease(server.Client(), server.URL, "1.3.0"); err == nil {
+		t.Fatal("queryLatestRelease() should reject a non-success HTTP status")
+	}
+}
+
 func TestSaveConfigPersistsHotkeyEnabledState(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.json")
 	cfg := config{
@@ -76,6 +168,25 @@ func TestSaveConfigPersistsHotkeyEnabledState(t *testing.T) {
 	}
 	if len(saved.Hotkeys) != 2 || !saved.Hotkeys[0].Enabled || saved.Hotkeys[1].Enabled {
 		t.Fatalf("saved hotkey enabled states = %#v, want [true false]", saved.Hotkeys)
+	}
+}
+
+func TestSaveConfigPersistsSkippedVersion(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := saveConfig(path, config{SkippedVersion: "1.4.0"}); err != nil {
+		t.Fatal(err)
+	}
+
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved config
+	if err := json.Unmarshal(raw, &saved); err != nil {
+		t.Fatal(err)
+	}
+	if saved.SkippedVersion != "1.4.0" {
+		t.Fatalf("saved skipped version = %q, want %q", saved.SkippedVersion, "1.4.0")
 	}
 }
 
