@@ -4,12 +4,12 @@
 
 AltCmd est un utilitaire Windows résident dans la zone de notification qui associe des raccourcis avec Alt à des actions courantes de développement.
 
-Version actuelle : **1.5.0**
+Version actuelle : **1.5.1**
 
 ## Fonctionnalités
 
 - **Interface multilingue :** chinois simplifié et traditionnel, anglais, japonais, français et allemand. Par défaut, la langue d’affichage de Windows est utilisée ; le choix manuel se fait dans **Paramètres**.
-- **Menu de notification :** clic droit sur l’icône pour ouvrir les paramètres, activer le mode jeu ou le démarrage à la connexion, afficher la console de suivi, recharger la configuration, rechercher des mises à jour, afficher À propos ou quitter.
+- **Menu de notification :** clic droit sur l’icône pour ouvrir les paramètres, activer le mode jeu ou le démarrage à la connexion, afficher la console de suivi, recharger la configuration, rechercher des mises à jour, afficher À propos, ouvrir la page du projet ou le profil de l’auteur, ou quitter.
 - **Paramètres des raccourcis :** consulter, modifier, activer/désactiver et supprimer les raccourcis existants, ainsi que gérer la liste des jeux. Les modifications sont appliquées à l’enregistrement.
 - **Mode jeu :** suspend les raccourcis lorsqu’un processus de jeu répertorié est au premier plan. L’ajout d’un exécutable de jeu active automatiquement ce mode.
 - **Configuration JSON :** personnalisez les combinaisons et les actions dans le fichier de configuration.

@@ -122,6 +122,22 @@ func TestTraySettingsTranslationAvailableInAllLanguages(t *testing.T) {
 	}
 }
 
+func TestHomepageMenuTranslationsAvailableInAllLanguages(t *testing.T) {
+	for _, option := range supportedLanguages {
+		project := tr(option.code, "menu_project_homepage")
+		author := tr(option.code, "menu_author_homepage")
+		if project == "" || project == "menu_project_homepage" {
+			t.Errorf("project homepage translation missing for %q", option.code)
+		}
+		if author == "" || author == "menu_author_homepage" {
+			t.Errorf("author homepage translation missing for %q", option.code)
+		}
+		if project == author {
+			t.Errorf("homepage labels are identical for %q", option.code)
+		}
+	}
+}
+
 func TestTranslationsAreComplete(t *testing.T) {
 	for key, values := range translations {
 		for i, value := range values {

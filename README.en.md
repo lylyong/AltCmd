@@ -4,12 +4,12 @@
 
 AltCmd is a Windows system-tray utility that maps familiar Alt-based shortcuts to common development actions.
 
-Current version: **1.5.0**
+Current version: **1.5.1**
 
 ## Features
 
 - **Localized UI:** Simplified Chinese, Traditional Chinese, English, Japanese, French, and German. The default follows the Windows display language; choose another language in **Settings**.
-- **System tray:** Right-click the tray icon to open **Settings**, toggle game mode and startup behavior, show or hide the trace console, reload configuration, check for updates, view About information, or exit.
+- **System tray:** Right-click the tray icon to open **Settings**, toggle game mode and startup behavior, show or hide the trace console, reload configuration, check for updates, view About information, open the project or author's homepage, or exit.
 
 - **Settings UI:** View, edit, enable or disable, and remove existing shortcuts; choose the interface language and configure other options. Changes take effect when saved. The UI uses built-in Windows controls and has no additional GUI dependencies. Supported on Windows 10 and 11.
 - **Game mode:** When enabled, shortcut actions are suspended while a process on the configured game list is in the foreground. Add a game's `.exe` from the Settings window to add its process name and automatically enable game mode.

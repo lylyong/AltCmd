@@ -103,15 +103,16 @@ const (
 
 	idiApplication = 32512
 
-	idMenuToggleGameMode = 1001
-	idMenuToggleStartup  = 1002
-	idMenuReloadConfig   = 1003
-	idMenuExit           = 1004
-	idMenuSettings       = 1005
-	idMenuToggleConsole  = 1006
-	idMenuAbout          = 1007
-	idMenuCheckUpdate    = 1008
-	idMenuGitHub         = 1009
+	idMenuToggleGameMode  = 1001
+	idMenuToggleStartup   = 1002
+	idMenuReloadConfig    = 1003
+	idMenuExit            = 1004
+	idMenuSettings        = 1005
+	idMenuToggleConsole   = 1006
+	idMenuAbout           = 1007
+	idMenuCheckUpdate     = 1008
+	idMenuProjectHomepage = 1009
+	idMenuAuthorHomepage  = 1010
 
 	trayUID = 1
 
@@ -135,6 +136,7 @@ const (
 
 	latestReleaseAPIURL  = "https://api.github.com/repos/lylyong/AltCmd/releases/latest"
 	projectURL           = "https://github.com/lylyong/AltCmd"
+	authorURL            = "https://github.com/lylyong"
 	releaseDownloadURL   = projectURL + "/releases/latest"
 	updateRequestTimeout = 10 * time.Second
 )
@@ -1000,7 +1002,8 @@ func showTrayMenu(hwnd windows.Handle) {
 	appendMenu(menu, mfString, idMenuCheckUpdate, tr(language, "menu_update"))
 	appendMenu(menu, mfSeparator, 0, "")
 	appendMenu(menu, mfString, idMenuAbout, tr(language, "menu_about"))
-	appendMenu(menu, mfString, idMenuGitHub, tr(language, "menu_github"))
+	appendMenu(menu, mfString, idMenuProjectHomepage, tr(language, "menu_project_homepage"))
+	appendMenu(menu, mfString, idMenuAuthorHomepage, tr(language, "menu_author_homepage"))
 	appendMenu(menu, mfSeparator, 0, "")
 	appendMenu(menu, mfString, idMenuExit, tr(language, "menu_exit"))
 
@@ -1090,8 +1093,12 @@ func (a *app) handleMenuCommand(id int) {
 		if err := showAboutDialog(a.hwnd); err != nil {
 			log.Printf("show about dialog failed: %v", err)
 		}
-	case idMenuGitHub:
-		if err := openURL(uintptr(a.hwnd), projectURL); err != nil {
+	case idMenuProjectHomepage, idMenuAuthorHomepage:
+		targetURL := projectURL
+		if id == idMenuAuthorHomepage {
+			targetURL = authorURL
+		}
+		if err := openURL(uintptr(a.hwnd), targetURL); err != nil {
 			log.Printf("open GitHub page failed: %v", err)
 			showSettingsMessage(a.hwnd, fmt.Sprintf(tr(a.currentLanguage(), "msg_open_github_failed"), err), true)
 		}

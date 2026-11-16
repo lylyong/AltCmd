@@ -4,12 +4,12 @@
 
 AltCmd ist ein Windows-Tool im Infobereich, das häufig verwendete Alt-Tastenkombinationen auf typische Entwicklungsaktionen abbildet.
 
-Aktuelle Version: **1.5.0**
+Aktuelle Version: **1.5.1**
 
 ## Funktionen
 
 - **Mehrsprachige Oberfläche:** Vereinfachtes und traditionelles Chinesisch, Englisch, Japanisch, Französisch und Deutsch. Standardmäßig wird die Windows-Anzeigesprache verwendet; in **Einstellungen** kann eine Sprache manuell ausgewählt werden.
-- **Infobereich-Menü:** Rechtsklick auf das Symbol öffnet die Einstellungen und bietet Spielmodus, Autostart bei der Anmeldung, Protokollkonsole, Konfiguration neu laden, Updates suchen, Info und Beenden.
+- **Infobereich-Menü:** Rechtsklick auf das Symbol öffnet die Einstellungen und bietet Spielmodus, Autostart bei der Anmeldung, Protokollkonsole, Konfiguration neu laden, Updates suchen, Info, Projektseite, Autorenprofil und Beenden.
 - **Tastatureinstellungen:** Vorhandene Tastenkombinationen anzeigen, bearbeiten, aktivieren/deaktivieren und entfernen sowie die Spieleliste verwalten. Änderungen werden beim Speichern übernommen.
 - **Spielmodus:** Pausiert Tastenkombinationen, wenn ein gelisteter Spielprozess im Vordergrund ist. Beim Hinzufügen einer Spiel-EXE wird der Spielmodus automatisch aktiviert.
 - **JSON-Konfiguration:** Tastenkombinationen und Aktionen können in der Konfigurationsdatei angepasst werden.
