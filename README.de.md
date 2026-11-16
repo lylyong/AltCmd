@@ -66,6 +66,28 @@ Nach manuellen JSON-Änderungen wählen Sie im Infobereich-Menü **Konfiguration
 
 `switch_window` wechselt zwischen den Top-Level-Fenstern der Anwendung im Vordergrund und ist kein systemweiter Ersatz für `Alt+Tab`.
 
+## Windows-Defender-Fehlalarme und Entwicklungsumgebung
+
+Das aktuelle Build-Skript versieht die ausführbare Datei nicht mit einer Authenticode-Signatur. AltCmd richtet außerdem den Autostart bei der Anmeldung ein, indem es in den `HKCU\...\Run`-Registrierungsschlüssel des aktuellen Benutzers schreibt. Bei diesem derzeit unsignierten Build sind deshalb verhaltensbasierte Warnungen wie `Behavior:Win32/Persistence.A!ml` möglich und erwartbar. Eine solche Warnung beweist für sich genommen weder eine Infektion noch einen Fehlalarm.
+
+AltCmd ist Open-Source-Software, aber auch Open-Source-Software kann signiert werden. Für veröffentlichte Versionen ist derzeit keine Signatur eingerichtet. Die [SignPath Foundation](https://signpath.org/) bietet berechtigten Open-Source-Projekten nach Antrag und Prüfung kostenlose Codesignierung an; AltCmd nutzt diesen Dienst aktuell noch nicht. Eine Signatur hilft, Herausgeber und Dateiintegrität zu prüfen, garantiert aber nicht, dass Defender keine Warnung mehr anzeigt, und ersetzt keine Sicherheitsprüfung.
+
+Der Standard-Build `AltCmd-<VERSION>.exe` wird im Projektstammverzeichnis erstellt. Beim ersten Start und mit `.\deploy.ps1` wird das Programm zusätzlich nach `%LOCALAPPDATA%\Programs\AltCmd\AltCmd.exe` kopiert. Für den Autostart bei der Anmeldung wird diese installierte Kopie verwendet.
+
+Bei einer Defender-Warnung:
+
+- Prüfen Sie Erkennung und betroffenen Dateipfad im Windows-Sicherheitscenter unter **Schutzverlauf**. Vergewissern Sie sich, dass die Datei aus dem offiziellen GitHub Release stammt oder von Ihnen aus einer vertrauenswürdigen Quelle erstellt wurde.
+- Aktualisieren Sie die Defender-Sicherheitsinformationen und scannen Sie die Datei erneut. Wenn die Quelle vertrauenswürdig ist, die Erkennung aber bleibt, reichen Sie die Datei bei [Microsoft Security Intelligence zur Analyse ein](https://www.microsoft.com/en-us/wdsi/filesubmission). Laden Sie sie nach einer Microsoft-Prüfung oder aktualisierten Erkennung erneut aus der offiziellen Quelle herunter oder erstellen Sie sie neu.
+- Führen Sie keine Datei aus, deren Herkunft Sie nicht überprüfen können. Deaktivieren Sie den Schutz nicht und schließen Sie nicht das gesamte Projekt oder Installationsverzeichnis aus, nur um die Warnung zu beseitigen.
+
+Um lokale Build-Dateien vom Quellcode zu trennen, können Sie ein eigenes Ausgabeverzeichnis angeben:
+
+```powershell
+.\build.ps1 -OutputPath "$env:TEMP\AltCmd-dev-build\AltCmd.exe"
+```
+
+Das Build-Skript erstellt das angegebene Ausgabeverzeichnis. Scannen Sie Dateien unabhängig von ihrem Speicherort; AltCmd und das Bereitstellungsskript ändern Defender-Einstellungen nicht automatisch.
+
 ## Hinweise
 
 - Anwendungen ohne Unterstützung für `WM_COPY` oder `WM_PASTE` verwenden die Tastatureingabe als Ersatz.

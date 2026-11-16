@@ -78,6 +78,28 @@ To uninstall AltCmd and remove its startup entry while keeping user configuratio
 
 AltCmd is an interactive desktop application that needs access to the current user's desktop and displays a tray icon. It therefore uses the current user's `HKCU\...\Run` registry entry to start at sign-in; the same method works on Windows 10 and 11. Windows services run in a non-interactive session and are not suitable for tray applications or a replacement for starting after user sign-in.
 
+## Windows Defender false positives and developer setup
+
+The current build script does not Authenticode-sign the executable. AltCmd does register itself to run at sign-in by writing to the current user's `HKCU\...\Run` key. Because of this combination, behavior-based alerts such as `Behavior:Win32/Persistence.A!ml` are an expected possibility for the current unsigned build; the alert does not by itself mean the app is infected, but it also does not prove a false positive.
+
+AltCmd is open source, but open-source software can still be signed. The project does not currently have release signing configured. The [SignPath Foundation](https://signpath.org/) offers free code signing for eligible open-source projects, subject to application and approval; AltCmd is not currently integrated with the service. A signature helps establish publisher and file integrity, but cannot guarantee that Defender will stop alerting or replace security review.
+
+The default build output is `AltCmd-<VERSION>.exe` in the project root. First-run installation and `.\deploy.ps1` also copy the app to `%LOCALAPPDATA%\Programs\AltCmd\AltCmd.exe`; run-at-sign-in uses this installed copy.
+
+If Defender alerts:
+
+- Review the detection and affected file path in Windows Security **Protection history**. Confirm that the file came from the project's official GitHub Release or was built by you from trusted source.
+- Update Defender security intelligence and scan the file again. If the source is trusted but the detection persists, submit it to [Microsoft Security Intelligence for analysis](https://www.microsoft.com/en-us/wdsi/filesubmission). After Microsoft reviews the file or updates detection, obtain it again from the official source or rebuild it.
+- Do not run a file whose origin you cannot verify. Do not disable protection or exclude the entire project or install directory just to dismiss the alert.
+
+To keep local build output separate from source, specify a dedicated directory:
+
+```powershell
+.\build.ps1 -OutputPath "$env:TEMP\AltCmd-dev-build\AltCmd.exe"
+```
+
+The build script creates the output directory. Scan files regardless of their location; AltCmd and its deployment script do not change Defender settings.
+
 ## Configuration
 
 AltCmd uses `os.UserConfigDir()`. On Windows, the configuration file is typically located at:

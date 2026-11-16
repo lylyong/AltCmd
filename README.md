@@ -78,6 +78,28 @@ go run .
 
 AltCmd 是需要访问当前用户桌面并显示托盘图标的交互式程序，因此使用当前用户的 `HKCU\...\Run` 注册表项在登录时启动；Windows 10 和 11 使用相同方式。Windows 服务运行在非交互会话中，不适合托盘程序，也不能替代用户登录后的启动。
 
+## Windows Defender 误报与开发环境配置
+
+当前构建脚本不会对程序添加 Authenticode 数字签名，而程序确实包含写入当前用户 `HKCU\...\Run` 的开机自启动功能。因此，Windows Defender 对当前未签名版本报出 `Behavior:Win32/Persistence.A!ml` 等行为启发式告警，是可能出现的预期现象，并不自动表示程序感染；但仅凭告警也不能断定一定是误报。
+
+AltCmd 是开源软件，但开源本身不代表不能签名。目前项目尚未配置发布签名。开源项目可以申请 [SignPath Foundation](https://signpath.org/) 的免费代码签名服务；是否符合资格需由该服务审核，AltCmd 目前尚未接入。数字签名有助于验证发布者和文件完整性，但不能保证 Defender 不再告警，也不能替代安全检查。
+
+构建输出默认在项目根目录，文件名为 `AltCmd-<VERSION>.exe`；首次运行和 `.\deploy.ps1` 还会将程序安装到 `%LOCALAPPDATA%\Programs\AltCmd\AltCmd.exe`，开机自启动使用该安装副本。
+
+如遇到告警，可按以下方式处理：
+
+- 在 Windows 安全中心的“保护历史记录”查看检测名称和受影响的文件路径，并确认程序来自项目的官方 GitHub Release，或由你自己从可信源码构建。
+- 更新 Defender 安全情报并重新扫描。若确认来源可信但仍被检测，可将文件提交至 [Microsoft Security Intelligence 文件分析](https://www.microsoft.com/en-us/wdsi/filesubmission)；等待分析或检测更新后，再从官方来源获取或重新构建。
+- 无法核实文件来源时不要运行。不要为消除提示而关闭防护或将整个项目、安装目录加入排除项。
+
+开发时如需将构建产物与源码分开，可指定独立输出目录：
+
+```powershell
+.\build.ps1 -OutputPath "$env:TEMP\AltCmd-dev-build\AltCmd.exe"
+```
+
+构建脚本会创建指定的输出目录。无论从哪个位置运行，都建议先检查来源并扫描文件；本程序和部署脚本不会自动更改 Defender 设置。
+
 ## 配置文件
 
 程序使用 `os.UserConfigDir()`，在 Windows 上通常是：

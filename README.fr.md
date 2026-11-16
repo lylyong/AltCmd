@@ -66,6 +66,28 @@ Après une modification manuelle du JSON, sélectionnez **Recharger la configura
 
 `switch_window` parcourt les fenêtres de premier niveau appartenant à l’application au premier plan ; il ne remplace pas le `Alt+Tab` global.
 
+## Faux positifs de Windows Defender et environnement de développement
+
+Le script de compilation actuel ne signe pas l’exécutable avec Authenticode. AltCmd s’enregistre aussi pour démarrer à la connexion en écrivant dans la clé `HKCU\...\Run` de l’utilisateur. Cette combinaison peut déclencher des alertes comportementales telles que `Behavior:Win32/Persistence.A!ml` sur la version actuelle non signée ; une telle alerte est donc possible et attendue, sans prouver à elle seule une infection ni un faux positif.
+
+AltCmd est un logiciel libre, mais un logiciel libre peut être signé. Le projet n’a actuellement pas configuré la signature de ses versions publiées. La [SignPath Foundation](https://signpath.org/) propose gratuitement la signature de code aux projets libres éligibles, après examen de leur demande ; AltCmd n’utilise pas encore ce service. Une signature aide à vérifier l’éditeur et l’intégrité du fichier, mais ne garantit pas l’absence d’alertes Defender et ne remplace pas l’analyse de sécurité.
+
+Par défaut, le fichier `AltCmd-<VERSION>.exe` est créé à la racine du projet. Au premier lancement et avec `.\deploy.ps1`, l’application est également copiée vers `%LOCALAPPDATA%\Programs\AltCmd\AltCmd.exe`. Le démarrage à la connexion utilise cette copie installée.
+
+En cas d’alerte Defender :
+
+- Consultez la détection et le chemin du fichier concerné dans l’**Historique de protection** de Sécurité Windows. Vérifiez qu’il provient de la page GitHub Release officielle ou que vous l’avez compilé vous-même depuis une source fiable.
+- Mettez à jour les renseignements de sécurité Defender et relancez une analyse. Si la source est fiable mais que la détection persiste, soumettez le fichier à [Microsoft Security Intelligence pour analyse](https://www.microsoft.com/en-us/wdsi/filesubmission). Récupérez-le depuis la source officielle ou recompilez-le après l’analyse de Microsoft ou la mise à jour des détections.
+- N’exécutez pas un fichier dont l’origine n’est pas vérifiable. Ne désactivez pas la protection et n’excluez pas tout le projet ou le répertoire d’installation pour faire disparaître l’alerte.
+
+Pour séparer les artefacts locaux du code source, indiquez un répertoire de sortie dédié :
+
+```powershell
+.\build.ps1 -OutputPath "$env:TEMP\AltCmd-dev-build\AltCmd.exe"
+```
+
+Le script crée le répertoire de sortie indiqué. Analysez les fichiers quel que soit leur emplacement ; AltCmd et son script de déploiement ne modifient pas automatiquement les paramètres Defender.
+
 ## Remarques
 
 - Si une application ne prend pas en charge `WM_COPY` ou `WM_PASTE`, AltCmd utilise la saisie clavier.

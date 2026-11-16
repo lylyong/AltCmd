@@ -66,6 +66,28 @@ go run .
 
 `switch_window` 只會在目前前景應用程式所擁有的頂層視窗間切換，並非系統層級的 `Alt+Tab` 替代功能。
 
+## Windows Defender 誤判與開發環境設定
+
+目前的建置腳本不會為執行檔加入 Authenticode 數位簽章。AltCmd 也會將目前使用者的 `HKCU\...\Run` 登錄機碼設為登入時啟動。由於這些特性，未簽章版本出現 `Behavior:Win32/Persistence.A!ml` 等行為告警是可能的預期現象；告警本身不代表程式一定感染，也不能證明一定是誤判。
+
+AltCmd 是開源軟體，但開源軟體仍可簽章。目前專案尚未設定發布簽章。[SignPath Foundation](https://signpath.org/) 為符合資格的開源專案提供免費程式碼簽章服務，但須申請並通過審核；AltCmd 目前尚未接入。簽章有助於確認發布者和檔案完整性，但不能保證 Defender 不再告警，也不能取代安全檢查。
+
+預設建置產物 `AltCmd-<VERSION>.exe` 位於專案根目錄。首次執行和 `.\deploy.ps1` 也會將程式複製到 `%LOCALAPPDATA%\Programs\AltCmd\AltCmd.exe`；登入時自動啟動使用這個安裝副本。
+
+若 Defender 發出告警：
+
+- 在 Windows 安全性「保護歷程記錄」查看偵測內容和受影響檔案路徑，並確認檔案來自專案官方 GitHub Release，或由你從可信來源自行建置。
+- 更新 Defender 安全情報並重新掃描。若來源可信但仍遭偵測，可將檔案提交至 [Microsoft Security Intelligence 進行分析](https://www.microsoft.com/en-us/wdsi/filesubmission)。待 Microsoft 分析或更新偵測後，再從官方來源下載或重新建置。
+- 無法核實來源的檔案請勿執行。不要只為消除告警而停用防護，或排除整個專案／安裝目錄。
+
+若要將本機建置產物與原始碼分開，可指定獨立目錄：
+
+```powershell
+.\build.ps1 -OutputPath "$env:TEMP\AltCmd-dev-build\AltCmd.exe"
+```
+
+建置腳本會建立指定目錄。無論檔案位於何處，都建議先掃描；AltCmd 和部署腳本不會自動更改 Defender 設定。
+
 ## 注意事項
 
 - 部分應用程式不支援 `WM_COPY`／`WM_PASTE`，程式會改用鍵盤輸入。
