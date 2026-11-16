@@ -42,6 +42,11 @@ Sync-DocumentationVersion -Path $readmePath -Pattern '(?m)^(?<prefix>[^\r\n]*\*\
 $readmeEnglishPath = Join-Path $projectDir 'README.en.md'
 Sync-DocumentationVersion -Path $readmeEnglishPath -Pattern '(?m)^(?<prefix>[^\r\n]*\*\*)\d+\.\d+\.\d+(?<suffix>\*\*[^\r\n]*)$' -Version $version
 
+foreach ($readmeName in @('README.zh-TW.md', 'README.ja.md', 'README.fr.md', 'README.de.md')) {
+	$localizedReadmePath = Join-Path $projectDir $readmeName
+	Sync-DocumentationVersion -Path $localizedReadmePath -Pattern '(?m)^(?<prefix>[^\r\n]*\*\*)\d+\.\d+\.\d+(?<suffix>\*\*[^\r\n]*)$' -Version $version
+}
+
 $releaseNotesPath = Join-Path $projectDir 'RELEASE_NOTES.md'
 if (Test-Path -LiteralPath $releaseNotesPath) {
 	foreach ($pattern in @(

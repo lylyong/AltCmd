@@ -4,7 +4,7 @@
 
 AltCmd ist ein Windows-Tool im Infobereich, das häufig verwendete Alt-Tastenkombinationen auf typische Entwicklungsaktionen abbildet.
 
-Aktuelle Version: **1.4.0**
+Aktuelle Version: **1.5.0**
 
 ## Funktionen
 

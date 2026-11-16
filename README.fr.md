@@ -4,7 +4,7 @@
 
 AltCmd est un utilitaire Windows résident dans la zone de notification qui associe des raccourcis avec Alt à des actions courantes de développement.
 
-Version actuelle : **1.4.0**
+Version actuelle : **1.5.0**
 
 ## Fonctionnalités
 
