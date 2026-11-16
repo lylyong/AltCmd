@@ -46,6 +46,92 @@ func TestConfigShowConsoleCanBeEnabled(t *testing.T) {
 	}
 }
 
+func TestConfigLanguageIsPersisted(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := saveConfig(path, config{Language: languageJapanese}); err != nil {
+		t.Fatal(err)
+	}
+
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved config
+	if err := json.Unmarshal(raw, &saved); err != nil {
+		t.Fatal(err)
+	}
+	if saved.Language != languageJapanese {
+		t.Fatalf("saved language = %q, want %q", saved.Language, languageJapanese)
+	}
+}
+
+func TestDefaultConfigFollowsSystemLanguage(t *testing.T) {
+	if language := defaultConfig().Language; language != "" {
+		t.Fatalf("default language = %q, want empty system-default setting", language)
+	}
+}
+
+func TestNormalizeLanguage(t *testing.T) {
+	tests := []struct {
+		input string
+		want  string
+	}{
+		{input: "en-GB", want: languageEnglish},
+		{input: "zh_CN", want: languageSimplified},
+		{input: "zh-Hant-HK", want: languageTraditional},
+		{input: "ja-JP", want: languageJapanese},
+		{input: "fr-CA", want: languageFrench},
+		{input: "de-AT", want: languageGerman},
+		{input: "es-ES", want: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			if got := normalizeLanguage(tt.input); got != tt.want {
+				t.Fatalf("normalizeLanguage(%q) = %q, want %q", tt.input, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestLanguageFromWindowsLangID(t *testing.T) {
+	tests := []struct {
+		langID uint16
+		want   string
+	}{
+		{langID: 0x0404, want: languageTraditional},
+		{langID: 0x0C04, want: languageTraditional},
+		{langID: 0x0804, want: languageSimplified},
+		{langID: 0x0409, want: languageEnglish},
+		{langID: 0x0411, want: languageJapanese},
+		{langID: 0x040c, want: languageFrench},
+		{langID: 0x0407, want: languageGerman},
+		{langID: 0x0410, want: languageEnglish},
+	}
+	for _, tt := range tests {
+		if got := languageFromWindowsLangID(tt.langID); got != tt.want {
+			t.Errorf("languageFromWindowsLangID(%#04x) = %q, want %q", tt.langID, got, tt.want)
+		}
+	}
+}
+
+func TestTraySettingsTranslationAvailableInAllLanguages(t *testing.T) {
+	for _, option := range supportedLanguages {
+		if got := tr(option.code, "menu_settings"); got == "" || got == "menu_settings" {
+			t.Errorf("menu settings translation missing for %q", option.code)
+		}
+	}
+}
+
+func TestTranslationsAreComplete(t *testing.T) {
+	for key, values := range translations {
+		for i, value := range values {
+			if value == "" {
+				t.Errorf("translation %q is empty for language index %d", key, i)
+			}
+		}
+	}
+}
+
 func TestApplicationVersionMatchesVersionFile(t *testing.T) {
 	raw, err := os.ReadFile("VERSION")
 	if err != nil {

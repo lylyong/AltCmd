@@ -149,39 +149,40 @@ var (
 	shell32  = windows.NewLazySystemDLL("shell32.dll")
 	kernel32 = windows.NewLazySystemDLL("kernel32.dll")
 
-	procRegisterClassExW    = user32.NewProc("RegisterClassExW")
-	procCreateWindowExW     = user32.NewProc("CreateWindowExW")
-	procDefWindowProcW      = user32.NewProc("DefWindowProcW")
-	procDestroyWindow       = user32.NewProc("DestroyWindow")
-	procGetMessageW         = user32.NewProc("GetMessageW")
-	procTranslateMessage    = user32.NewProc("TranslateMessage")
-	procDispatchMessageW    = user32.NewProc("DispatchMessageW")
-	procPostQuitMessage     = user32.NewProc("PostQuitMessage")
-	procPostMessageW        = user32.NewProc("PostMessageW")
-	procSetWindowsHookExW   = user32.NewProc("SetWindowsHookExW")
-	procUnhookWindowsHookEx = user32.NewProc("UnhookWindowsHookEx")
-	procCallNextHookEx      = user32.NewProc("CallNextHookEx")
-	procSendInput           = user32.NewProc("SendInput")
-	procGetForegroundWindow = user32.NewProc("GetForegroundWindow")
-	procSendMessageTimeoutW = user32.NewProc("SendMessageTimeoutW")
-	procGetClipboardSeqNo   = user32.NewProc("GetClipboardSequenceNumber")
-	procGetWindowThreadPID  = user32.NewProc("GetWindowThreadProcessId")
-	procGetGUIThreadInfo    = user32.NewProc("GetGUIThreadInfo")
-	procEnumWindows         = user32.NewProc("EnumWindows")
-	procIsWindowVisible     = user32.NewProc("IsWindowVisible")
-	procIsIconic            = user32.NewProc("IsIconic")
-	procGetWindowLongPtrW   = user32.NewProc("GetWindowLongPtrW")
-	procLoadIconW           = user32.NewProc("LoadIconW")
-	procLoadImageW          = user32.NewProc("LoadImageW")
-	procCreatePopupMenu     = user32.NewProc("CreatePopupMenu")
-	procAppendMenuW         = user32.NewProc("AppendMenuW")
-	procSetForegroundWindow = user32.NewProc("SetForegroundWindow")
-	procTrackPopupMenu      = user32.NewProc("TrackPopupMenu")
-	procDestroyMenu         = user32.NewProc("DestroyMenu")
-	procGetCursorPos        = user32.NewProc("GetCursorPos")
-	procShellNotifyIconW    = shell32.NewProc("Shell_NotifyIconW")
-	procShellExecuteW       = shell32.NewProc("ShellExecuteW")
-	procGetModuleHandleW    = kernel32.NewProc("GetModuleHandleW")
+	procRegisterClassExW         = user32.NewProc("RegisterClassExW")
+	procCreateWindowExW          = user32.NewProc("CreateWindowExW")
+	procDefWindowProcW           = user32.NewProc("DefWindowProcW")
+	procDestroyWindow            = user32.NewProc("DestroyWindow")
+	procGetMessageW              = user32.NewProc("GetMessageW")
+	procTranslateMessage         = user32.NewProc("TranslateMessage")
+	procDispatchMessageW         = user32.NewProc("DispatchMessageW")
+	procPostQuitMessage          = user32.NewProc("PostQuitMessage")
+	procPostMessageW             = user32.NewProc("PostMessageW")
+	procSetWindowsHookExW        = user32.NewProc("SetWindowsHookExW")
+	procUnhookWindowsHookEx      = user32.NewProc("UnhookWindowsHookEx")
+	procCallNextHookEx           = user32.NewProc("CallNextHookEx")
+	procSendInput                = user32.NewProc("SendInput")
+	procGetForegroundWindow      = user32.NewProc("GetForegroundWindow")
+	procSendMessageTimeoutW      = user32.NewProc("SendMessageTimeoutW")
+	procGetClipboardSeqNo        = user32.NewProc("GetClipboardSequenceNumber")
+	procGetWindowThreadPID       = user32.NewProc("GetWindowThreadProcessId")
+	procGetGUIThreadInfo         = user32.NewProc("GetGUIThreadInfo")
+	procEnumWindows              = user32.NewProc("EnumWindows")
+	procIsWindowVisible          = user32.NewProc("IsWindowVisible")
+	procIsIconic                 = user32.NewProc("IsIconic")
+	procGetWindowLongPtrW        = user32.NewProc("GetWindowLongPtrW")
+	procLoadIconW                = user32.NewProc("LoadIconW")
+	procLoadImageW               = user32.NewProc("LoadImageW")
+	procCreatePopupMenu          = user32.NewProc("CreatePopupMenu")
+	procAppendMenuW              = user32.NewProc("AppendMenuW")
+	procSetForegroundWindow      = user32.NewProc("SetForegroundWindow")
+	procTrackPopupMenu           = user32.NewProc("TrackPopupMenu")
+	procDestroyMenu              = user32.NewProc("DestroyMenu")
+	procGetCursorPos             = user32.NewProc("GetCursorPos")
+	procShellNotifyIconW         = shell32.NewProc("Shell_NotifyIconW")
+	procShellExecuteW            = shell32.NewProc("ShellExecuteW")
+	procGetModuleHandleW         = kernel32.NewProc("GetModuleHandleW")
+	procGetUserDefaultUILanguage = kernel32.NewProc("GetUserDefaultUILanguage")
 
 	globalWndProc = windows.NewCallback(wndProc)
 	keyboardHook  = windows.NewCallback(lowLevelKeyboardProc)
@@ -214,10 +215,12 @@ type app struct {
 	settingsCombo        windows.Handle
 	settingsAction       windows.Handle
 	settingsEnabled      windows.Handle
+	settingsLanguage     windows.Handle
 	settingsDraft        []hotkeyConfig
 	settingsSelected     int
 	settingsConflicts    map[int]string
 	settingsGameStatus   windows.Handle
+	language             string
 	updateResults        chan updateCheckResult
 	updateChecking       bool
 	updateManual         bool
@@ -234,6 +237,7 @@ type config struct {
 	GameModeEnabled bool           `json:"game_mode_enabled"`
 	AutoStart       bool           `json:"auto_start"`
 	ShowConsole     bool           `json:"show_console"`
+	Language        string         `json:"language"`
 	SkippedVersion  string         `json:"skipped_version,omitempty"`
 	GameProcesses   []string       `json:"game_processes"`
 	Hotkeys         []hotkeyConfig `json:"hotkeys"`
@@ -385,6 +389,7 @@ func main() {
 	a := &app{
 		configPath:     configPath,
 		cfg:            cfg,
+		language:       configuredOrSystemLanguage(cfg.Language),
 		registeredByID: make(map[int]registeredHotkey),
 		nextHotkeyID:   1,
 		updateResults:  make(chan updateCheckResult, 1),
@@ -440,14 +445,14 @@ func (a *app) startUpdateCheck(manual bool) {
 	if a.updateChecking {
 		if manual {
 			a.updateManual = true
-			setAboutStatus("正在检查更新...")
+			setAboutStatus(tr(a.currentLanguage(), "about_checking"))
 		}
 		return
 	}
 	a.updateChecking = true
 	a.updateManual = manual
 	if manual {
-		setAboutStatus("正在检查更新...")
+		setAboutStatus(tr(a.currentLanguage(), "about_checking"))
 	}
 	go func() {
 		latestVersion, available, err := checkForUpdate()
@@ -473,16 +478,16 @@ func (a *app) handleUpdateCheckResult() {
 	if result.err != nil {
 		log.Printf("update check failed: %v", result.err)
 		if manual {
-			setAboutStatus("检查更新失败")
-			showUpdateMessage(owner, "无法检查更新：\n"+result.err.Error(), true)
+			setAboutStatus(tr(a.currentLanguage(), "about_update_failed"))
+			showUpdateMessage(owner, fmt.Sprintf(tr(a.currentLanguage(), "msg_update_failed"), result.err), true)
 		}
 		return
 	}
 	if !result.available {
 		log.Printf("AltCmd %s is up to date", applicationVersion)
 		if manual {
-			setAboutStatus("当前已是最新版本")
-			showUpdateMessage(owner, "当前已是最新版本 "+applicationVersion+"。", false)
+			setAboutStatus(tr(a.currentLanguage(), "about_up_to_date"))
+			showUpdateMessage(owner, fmt.Sprintf(tr(a.currentLanguage(), "msg_up_to_date"), applicationVersion), false)
 		}
 		return
 	}
@@ -490,14 +495,14 @@ func (a *app) handleUpdateCheckResult() {
 	if isSameVersion(result.latestVersion, a.cfg.SkippedVersion) {
 		log.Printf("AltCmd %s was skipped by the user", result.latestVersion)
 		if manual {
-			setAboutStatus("已跳过版本 " + result.latestVersion)
-			showUpdateMessage(owner, "版本 "+result.latestVersion+" 已跳过，检测到下一个新版本时会再次提醒。", false)
+			setAboutStatus(fmt.Sprintf(tr(a.currentLanguage(), "about_skipped"), result.latestVersion))
+			showUpdateMessage(owner, fmt.Sprintf(tr(a.currentLanguage(), "msg_skipped"), result.latestVersion), false)
 		}
 		return
 	}
 
 	log.Printf("new AltCmd version available: %s", result.latestVersion)
-	setAboutStatus("发现新版本 " + result.latestVersion)
+	setAboutStatus(fmt.Sprintf(tr(a.currentLanguage(), "about_new_version"), result.latestVersion))
 	if !showUpdateDownloadPrompt(owner, result.latestVersion) {
 		return
 	}
@@ -507,11 +512,11 @@ func (a *app) handleUpdateCheckResult() {
 	if err := saveConfig(a.configPath, a.cfg); err != nil {
 		a.cfg.SkippedVersion = previousSkippedVersion
 		log.Printf("save skipped update version failed: %v", err)
-		showUpdateMessage(owner, "无法保存跳过版本设置：\n"+err.Error(), true)
+		showUpdateMessage(owner, fmt.Sprintf(tr(a.currentLanguage(), "msg_save_skipped"), err), true)
 		return
 	}
 	log.Printf("AltCmd %s will not be shown again", result.latestVersion)
-	setAboutStatus("已跳过版本 " + result.latestVersion)
+	setAboutStatus(fmt.Sprintf(tr(a.currentLanguage(), "about_skipped"), result.latestVersion))
 }
 
 func checkForUpdate() (string, bool, error) {
@@ -634,6 +639,7 @@ func loadOrCreateConfig() (string, config, error) {
 		if err := saveConfig(path, cfg); err != nil {
 			return "", config{}, err
 		}
+		cfg.Language = normalizeLanguage(cfg.Language)
 		return path, cfg, nil
 	}
 
@@ -750,6 +756,7 @@ func defaultConfig() config {
 		GameModeEnabled: false,
 		AutoStart:       true,
 		ShowConsole:     false,
+		Language:        "",
 		GameProcesses: []string{
 			"valorant.exe",
 			"league of legends.exe",
@@ -823,6 +830,7 @@ func hasHotkeyCombo(hotkeys []hotkeyConfig, combo string) bool {
 }
 
 func normalizeConfig(cfg *config) {
+	cfg.Language = normalizeLanguage(cfg.Language)
 	if len(cfg.GameProcesses) == 0 {
 		cfg.GameProcesses = defaultConfig().GameProcesses
 	}
@@ -968,28 +976,33 @@ func showTrayMenu(hwnd windows.Handle) {
 	if appState != nil && appState.cfg.GameModeEnabled {
 		flagsGame |= mfChecked
 	}
-	appendMenu(menu, flagsGame, idMenuToggleGameMode, "游戏模式")
+	language := languageEnglish
+	if appState != nil {
+		language = appState.currentLanguage()
+	}
+	appendMenu(menu, mfString, idMenuSettings, tr(language, "menu_settings"))
+
+	appendMenu(menu, flagsGame, idMenuToggleGameMode, tr(language, "menu_game"))
 
 	flagsStartup := uintptr(mfString)
 	if appState != nil && appState.cfg.AutoStart {
 		flagsStartup |= mfChecked
 	}
-	appendMenu(menu, flagsStartup, idMenuToggleStartup, "开机自启动")
+	appendMenu(menu, flagsStartup, idMenuToggleStartup, tr(language, "menu_startup"))
 
 	flagsConsole := uintptr(mfString)
 	if appState != nil && appState.cfg.ShowConsole {
 		flagsConsole |= mfChecked
 	}
-	appendMenu(menu, flagsConsole, idMenuToggleConsole, "显示追踪终端")
+	appendMenu(menu, flagsConsole, idMenuToggleConsole, tr(language, "menu_console"))
 
-	appendMenu(menu, mfString, idMenuSettings, "快捷键设置...")
-	appendMenu(menu, mfString, idMenuReloadConfig, "重载配置")
-	appendMenu(menu, mfString, idMenuCheckUpdate, "检查更新...")
+	appendMenu(menu, mfString, idMenuReloadConfig, tr(language, "menu_reload"))
+	appendMenu(menu, mfString, idMenuCheckUpdate, tr(language, "menu_update"))
 	appendMenu(menu, mfSeparator, 0, "")
-	appendMenu(menu, mfString, idMenuAbout, "关于 AltCmd...")
-	appendMenu(menu, mfString, idMenuGitHub, "打开 GitHub 页面")
+	appendMenu(menu, mfString, idMenuAbout, tr(language, "menu_about"))
+	appendMenu(menu, mfString, idMenuGitHub, tr(language, "menu_github"))
 	appendMenu(menu, mfSeparator, 0, "")
-	appendMenu(menu, mfString, idMenuExit, "退出")
+	appendMenu(menu, mfString, idMenuExit, tr(language, "menu_exit"))
 
 	var pt point
 	procGetCursorPos.Call(uintptr(unsafe.Pointer(&pt)))
@@ -1055,7 +1068,7 @@ func (a *app) handleMenuCommand(id int) {
 	case idMenuSettings:
 		if err := a.showSettingsWindow(); err != nil {
 			log.Printf("open settings window failed: %v", err)
-			showSettingsMessage(a.hwnd, "无法打开快捷键设置窗口：\n"+err.Error(), true)
+			showSettingsMessage(a.hwnd, fmt.Sprintf(tr(a.currentLanguage(), "msg_settings_open_failed"), err), true)
 		}
 	case idMenuReloadConfig:
 		cfgPath, cfg, err := loadOrCreateConfig()
@@ -1065,6 +1078,7 @@ func (a *app) handleMenuCommand(id int) {
 		}
 		a.configPath = cfgPath
 		a.cfg = cfg
+		a.language = configuredOrSystemLanguage(cfg.Language)
 		if err := applyAutoStart(a.cfg.AutoStart); err != nil {
 			log.Printf("apply auto-start failed: %v", err)
 		}
@@ -1079,7 +1093,7 @@ func (a *app) handleMenuCommand(id int) {
 	case idMenuGitHub:
 		if err := openURL(uintptr(a.hwnd), projectURL); err != nil {
 			log.Printf("open GitHub page failed: %v", err)
-			showSettingsMessage(a.hwnd, "打开 GitHub 页面失败：\n"+err.Error(), true)
+			showSettingsMessage(a.hwnd, fmt.Sprintf(tr(a.currentLanguage(), "msg_open_github_failed"), err), true)
 		}
 	case idMenuExit:
 		postMessage(a.hwnd, wmDestroy, 0, 0)
