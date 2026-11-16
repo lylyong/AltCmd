@@ -48,6 +48,9 @@ const (
 	lbnSelChange      = 1
 	swShow            = 5
 	mbOK              = 0x00000000
+	mbYesNo           = 0x00000004
+	idYes             = 6
+	idNo              = 7
 	mbIconError       = 0x00000010
 	mbIconInformation = 0x00000040
 	wmCtlColorStatic  = 0x0138
@@ -73,9 +76,10 @@ const (
 	aboutCloseID       = 3003
 	aboutStatusID      = 3004
 	aboutStatusTimerID = 3005
+	aboutCheckUpdateID = 3006
 	aboutStatusTimeout = 2500
 	aboutWindowWidth   = 440
-	aboutWindowHeight  = 260
+	aboutWindowHeight  = 280
 
 	modNoRepeat = 0x4000
 
@@ -824,6 +828,47 @@ func showSettingsMessage(hwnd windows.Handle, text string, isError bool) {
 	procMessageBoxW.Call(uintptr(hwnd), uintptr(unsafe.Pointer(message)), uintptr(unsafe.Pointer(title)), mbOK|icon)
 }
 
+func showUpdateMessage(hwnd windows.Handle, text string, isError bool) {
+	message, messageErr := windows.UTF16PtrFromString(text)
+	title, titleErr := windows.UTF16PtrFromString("AltCmd 更新")
+	if messageErr != nil || titleErr != nil {
+		return
+	}
+	icon := uintptr(mbIconInformation)
+	if isError {
+		icon = mbIconError
+	}
+	procMessageBoxW.Call(uintptr(hwnd), uintptr(unsafe.Pointer(message)), uintptr(unsafe.Pointer(title)), mbOK|icon)
+}
+
+func showUpdateDownloadPrompt(hwnd windows.Handle, latestVersion string) (skipVersion bool) {
+	text := fmt.Sprintf(
+		"发现新版本 AltCmd %s（当前版本 %s）。\n\n选择“是”打开 GitHub 网站升级。\n选择“否”跳过此版本，下个版本再提醒。\n\n程序不会自动下载或安装更新。\n下载后请先退出当前 AltCmd，再运行新版本。",
+		latestVersion,
+		applicationVersion,
+	)
+	message, messageErr := windows.UTF16PtrFromString(text)
+	title, titleErr := windows.UTF16PtrFromString("AltCmd 更新")
+	if messageErr != nil || titleErr != nil {
+		return false
+	}
+	choice, _, _ := procMessageBoxW.Call(
+		uintptr(hwnd),
+		uintptr(unsafe.Pointer(message)),
+		uintptr(unsafe.Pointer(title)),
+		mbYesNo|mbIconInformation,
+	)
+	switch choice {
+	case idYes:
+		if err := openURL(uintptr(hwnd), releaseDownloadURL); err != nil {
+			showUpdateMessage(hwnd, "打开下载页面失败：\n"+err.Error(), true)
+		}
+	case idNo:
+		return true
+	}
+	return false
+}
+
 func showAboutDialog(hwnd windows.Handle) error {
 	if appState == nil {
 		return errors.New("application is not initialized")
@@ -917,12 +962,15 @@ func createAboutControls(parent windows.Handle) error {
 	if _, err := createAboutControl(parent, "STATIC", "github.com/lylyong/AltCmd", wsChild|wsVisible|wsTabStop|ssNotify, 24, 150, 340, 26, aboutGitHubID); err != nil {
 		return err
 	}
-	status, err := createAboutControl(parent, "STATIC", "", wsChild|wsVisible, 24, 190, 280, 30, aboutStatusID)
+	status, err := createAboutControl(parent, "STATIC", "", wsChild|wsVisible, 24, 190, 175, 30, aboutStatusID)
 	if err != nil {
 		return err
 	}
 	if appState != nil {
 		appState.aboutStatus = status
+	}
+	if _, err := createAboutControl(parent, "BUTTON", "检查更新...", wsChild|wsVisible|wsTabStop, 210, 190, 110, 30, aboutCheckUpdateID); err != nil {
+		return err
 	}
 	if _, err := createAboutControl(parent, "BUTTON", "关闭", wsChild|wsVisible|wsTabStop, 330, 190, 80, 30, aboutCloseID); err != nil {
 		return err
@@ -986,9 +1034,11 @@ func aboutWindowProc(hwnd uintptr, message uint32, wParam, lParam uintptr) uintp
 					setAboutStatus("群号已复制到剪贴板")
 				}
 			case aboutGitHubID:
-				if err := openURL(hwnd, "https://github.com/lylyong/AltCmd"); err != nil {
+				if err := openURL(hwnd, projectURL); err != nil {
 					showSettingsMessage(windows.Handle(hwnd), "打开 GitHub 页面失败：\n"+err.Error(), true)
 				}
+			case aboutCheckUpdateID:
+				appState.startUpdateCheck(true)
 			case aboutCloseID:
 				procDestroyWindow.Call(hwnd)
 			}

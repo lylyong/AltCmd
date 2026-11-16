@@ -8,11 +8,13 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net/http"
 	"os"
 	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -23,12 +25,13 @@ import (
 )
 
 const (
-	wmHotkey  = 0x0312
-	wmCommand = 0x0111
-	wmDestroy = 0x0002
-	wmClose   = 0x0010
-	wmApp     = 0x8000
-	wmExecute = wmApp + 2
+	wmHotkey      = 0x0312
+	wmCommand     = 0x0111
+	wmDestroy     = 0x0002
+	wmClose       = 0x0010
+	wmApp         = 0x8000
+	wmExecute     = wmApp + 2
+	wmUpdateCheck = wmApp + 3
 
 	wmCopy  = 0x0301
 	wmPaste = 0x0302
@@ -107,6 +110,8 @@ const (
 	idMenuSettings       = 1005
 	idMenuToggleConsole  = 1006
 	idMenuAbout          = 1007
+	idMenuCheckUpdate    = 1008
+	idMenuGitHub         = 1009
 
 	trayUID = 1
 
@@ -127,6 +132,11 @@ const (
 	hotkeyActionRefresh      = "refresh"
 
 	currentConfigVersion = 3
+
+	latestReleaseAPIURL  = "https://api.github.com/repos/lylyong/AltCmd/releases/latest"
+	projectURL           = "https://github.com/lylyong/AltCmd"
+	releaseDownloadURL   = projectURL + "/releases/latest"
+	updateRequestTimeout = 10 * time.Second
 )
 
 //go:embed VERSION
@@ -208,6 +218,15 @@ type app struct {
 	settingsSelected     int
 	settingsConflicts    map[int]string
 	settingsGameStatus   windows.Handle
+	updateResults        chan updateCheckResult
+	updateChecking       bool
+	updateManual         bool
+}
+
+type updateCheckResult struct {
+	latestVersion string
+	available     bool
+	err           error
 }
 
 type config struct {
@@ -215,6 +234,7 @@ type config struct {
 	GameModeEnabled bool           `json:"game_mode_enabled"`
 	AutoStart       bool           `json:"auto_start"`
 	ShowConsole     bool           `json:"show_console"`
+	SkippedVersion  string         `json:"skipped_version,omitempty"`
 	GameProcesses   []string       `json:"game_processes"`
 	Hotkeys         []hotkeyConfig `json:"hotkeys"`
 }
@@ -367,6 +387,7 @@ func main() {
 		cfg:            cfg,
 		registeredByID: make(map[int]registeredHotkey),
 		nextHotkeyID:   1,
+		updateResults:  make(chan updateCheckResult, 1),
 	}
 	appState = a
 	if err := setConsoleVisible(a.cfg.ShowConsole); err != nil {
@@ -410,8 +431,196 @@ func main() {
 		postMessage(hwnd, wmDestroy, 0, 0)
 	}()
 
+	a.startUpdateCheck(false)
 	runMessageLoop()
 	log.Println("AltCmd exited")
+}
+
+func (a *app) startUpdateCheck(manual bool) {
+	if a.updateChecking {
+		if manual {
+			a.updateManual = true
+			setAboutStatus("正在检查更新...")
+		}
+		return
+	}
+	a.updateChecking = true
+	a.updateManual = manual
+	if manual {
+		setAboutStatus("正在检查更新...")
+	}
+	go func() {
+		latestVersion, available, err := checkForUpdate()
+		a.updateResults <- updateCheckResult{
+			latestVersion: latestVersion,
+			available:     available,
+			err:           err,
+		}
+		postMessage(a.hwnd, wmUpdateCheck, 0, 0)
+	}()
+}
+
+func (a *app) handleUpdateCheckResult() {
+	result := <-a.updateResults
+	a.updateChecking = false
+	manual := a.updateManual
+	a.updateManual = false
+
+	owner := a.hwnd
+	if a.aboutHwnd != 0 {
+		owner = a.aboutHwnd
+	}
+	if result.err != nil {
+		log.Printf("update check failed: %v", result.err)
+		if manual {
+			setAboutStatus("检查更新失败")
+			showUpdateMessage(owner, "无法检查更新：\n"+result.err.Error(), true)
+		}
+		return
+	}
+	if !result.available {
+		log.Printf("AltCmd %s is up to date", applicationVersion)
+		if manual {
+			setAboutStatus("当前已是最新版本")
+			showUpdateMessage(owner, "当前已是最新版本 "+applicationVersion+"。", false)
+		}
+		return
+	}
+
+	if isSameVersion(result.latestVersion, a.cfg.SkippedVersion) {
+		log.Printf("AltCmd %s was skipped by the user", result.latestVersion)
+		if manual {
+			setAboutStatus("已跳过版本 " + result.latestVersion)
+			showUpdateMessage(owner, "版本 "+result.latestVersion+" 已跳过，检测到下一个新版本时会再次提醒。", false)
+		}
+		return
+	}
+
+	log.Printf("new AltCmd version available: %s", result.latestVersion)
+	setAboutStatus("发现新版本 " + result.latestVersion)
+	if !showUpdateDownloadPrompt(owner, result.latestVersion) {
+		return
+	}
+
+	previousSkippedVersion := a.cfg.SkippedVersion
+	a.cfg.SkippedVersion = result.latestVersion
+	if err := saveConfig(a.configPath, a.cfg); err != nil {
+		a.cfg.SkippedVersion = previousSkippedVersion
+		log.Printf("save skipped update version failed: %v", err)
+		showUpdateMessage(owner, "无法保存跳过版本设置：\n"+err.Error(), true)
+		return
+	}
+	log.Printf("AltCmd %s will not be shown again", result.latestVersion)
+	setAboutStatus("已跳过版本 " + result.latestVersion)
+}
+
+func checkForUpdate() (string, bool, error) {
+	client := &http.Client{Timeout: updateRequestTimeout}
+	return queryLatestRelease(client, latestReleaseAPIURL, applicationVersion)
+}
+
+func queryLatestRelease(client *http.Client, endpoint, currentVersion string) (string, bool, error) {
+	req, err := http.NewRequest(http.MethodGet, endpoint, nil)
+	if err != nil {
+		return "", false, fmt.Errorf("create update request failed: %w", err)
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("User-Agent", "AltCmd/"+currentVersion)
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", false, fmt.Errorf("request latest release failed: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		return "", false, fmt.Errorf("latest release request returned %s", resp.Status)
+	}
+
+	var release struct {
+		TagName string `json:"tag_name"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&release); err != nil {
+		return "", false, fmt.Errorf("decode latest release failed: %w", err)
+	}
+	latestVersion := strings.TrimSpace(release.TagName)
+	if latestVersion == "" {
+		return "", false, errors.New("latest release has no tag_name")
+	}
+	available, err := isNewerVersion(currentVersion, latestVersion)
+	if err != nil {
+		return "", false, err
+	}
+	return normalizeVersionTag(latestVersion), available, nil
+}
+
+func normalizeVersionTag(value string) string {
+	normalized := strings.TrimSpace(value)
+	const productPrefix = "AltCmd"
+	if len(normalized) >= len(productPrefix) && strings.EqualFold(normalized[:len(productPrefix)], productPrefix) {
+		normalized = normalized[len(productPrefix):]
+		normalized = strings.TrimPrefix(normalized, "-")
+	}
+	return normalized
+}
+
+func isSameVersion(first, second string) bool {
+	firstVersion, err := parseNumericVersion(first)
+	if err != nil {
+		return false
+	}
+	secondVersion, err := parseNumericVersion(second)
+	if err != nil {
+		return false
+	}
+	return firstVersion == secondVersion
+}
+
+func isNewerVersion(currentVersion, latestVersion string) (bool, error) {
+	current, err := parseNumericVersion(currentVersion)
+	if err != nil {
+		return false, err
+	}
+	latest, err := parseNumericVersion(latestVersion)
+	if err != nil {
+		return false, err
+	}
+	for i := range current {
+		if latest[i] > current[i] {
+			return true, nil
+		}
+		if latest[i] < current[i] {
+			return false, nil
+		}
+	}
+	return false, nil
+}
+
+func parseNumericVersion(value string) ([3]uint64, error) {
+	var version [3]uint64
+	normalized := normalizeVersionTag(value)
+	if len(normalized) > 0 && (normalized[0] == 'v' || normalized[0] == 'V') {
+		normalized = normalized[1:]
+	}
+	parts := strings.Split(normalized, ".")
+	if len(parts) != len(version) {
+		return version, fmt.Errorf("invalid version %q: expected major.minor.patch", value)
+	}
+	for i, part := range parts {
+		if part == "" {
+			return version, fmt.Errorf("invalid version %q: expected numeric components", value)
+		}
+		for _, char := range part {
+			if char < '0' || char > '9' {
+				return version, fmt.Errorf("invalid version %q: expected numeric components", value)
+			}
+		}
+		component, err := strconv.ParseUint(part, 10, 64)
+		if err != nil {
+			return version, fmt.Errorf("invalid version %q: %w", value, err)
+		}
+		version[i] = component
+	}
+	return version, nil
 }
 
 func loadOrCreateConfig() (string, config, error) {
@@ -699,6 +908,11 @@ func wndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 			appState.handleMenuCommand(menuID)
 		}
 		return 0
+	case wmUpdateCheck:
+		if appState != nil {
+			appState.handleUpdateCheckResult()
+		}
+		return 0
 	case wmTrayIcon:
 		eventCode := uint32(lParam & 0xFFFF)
 		if eventCode == wmRButtonUp || eventCode == wmLButtonUp || eventCode == wmContextMenu || eventCode == wmLButtonDblClk || eventCode == ninSelect || eventCode == ninKeySelect {
@@ -770,8 +984,10 @@ func showTrayMenu(hwnd windows.Handle) {
 
 	appendMenu(menu, mfString, idMenuSettings, "快捷键设置...")
 	appendMenu(menu, mfString, idMenuReloadConfig, "重载配置")
+	appendMenu(menu, mfString, idMenuCheckUpdate, "检查更新...")
 	appendMenu(menu, mfSeparator, 0, "")
 	appendMenu(menu, mfString, idMenuAbout, "关于 AltCmd...")
+	appendMenu(menu, mfString, idMenuGitHub, "打开 GitHub 页面")
 	appendMenu(menu, mfSeparator, 0, "")
 	appendMenu(menu, mfString, idMenuExit, "退出")
 
@@ -854,9 +1070,16 @@ func (a *app) handleMenuCommand(id int) {
 		}
 		a.registerHotkeys()
 		log.Printf("config reloaded")
+	case idMenuCheckUpdate:
+		a.startUpdateCheck(true)
 	case idMenuAbout:
 		if err := showAboutDialog(a.hwnd); err != nil {
 			log.Printf("show about dialog failed: %v", err)
+		}
+	case idMenuGitHub:
+		if err := openURL(uintptr(a.hwnd), projectURL); err != nil {
+			log.Printf("open GitHub page failed: %v", err)
+			showSettingsMessage(a.hwnd, "打开 GitHub 页面失败：\n"+err.Error(), true)
 		}
 	case idMenuExit:
 		postMessage(a.hwnd, wmDestroy, 0, 0)
