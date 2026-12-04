@@ -1,17 +1,18 @@
 # AltCmd
 
-[简体中文](README.md) | [English](README.en.md)
+[简体中文](README.md) | [繁體中文](README.zh-TW.md) | [English](README.en.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
 AltCmd is a Windows system-tray utility that maps familiar Alt-based shortcuts to common development actions.
 
-Current version: **1.4.0**
+Current version: **1.5.1**
 
 ## Features
 
-- **System tray:** Right-click the tray icon to configure shortcuts, toggle game mode and startup behavior, show or hide the trace console, reload configuration, view About information, or exit.
+- **Localized UI:** Simplified Chinese, Traditional Chinese, English, Japanese, French, and German. The default follows the Windows display language; choose another language in **Settings**.
+- **System tray:** Right-click the tray icon to open **Settings**, toggle game mode and startup behavior, show or hide the trace console, reload configuration, check for updates, view About information, open the project or author's homepage, or exit.
 
-- **Shortcut settings UI:** View, edit, enable or disable, and remove existing shortcuts. Changes take effect when saved. The UI uses built-in Windows controls and has no additional GUI dependencies. Supported on Windows 10 and 11.
-- **Game mode:** When enabled, shortcut actions are suspended while a process on the configured game list is in the foreground. Add a game's `.exe` from the shortcut settings window to add its process name and automatically enable game mode.
+- **Settings UI:** View, edit, enable or disable, and remove existing shortcuts; choose the interface language and configure other options. Changes take effect when saved. The UI uses built-in Windows controls and has no additional GUI dependencies. Supported on Windows 10 and 11.
+- **Game mode:** When enabled, shortcut actions are suspended while a process on the configured game list is in the foreground. Add a game's `.exe` from the Settings window to add its process name and automatically enable game mode.
 - **JSON configuration:** Customize shortcut combinations and actions in a JSON configuration file.
 - **Run at sign-in:** Configure startup behavior in the settings file or toggle it from the tray menu.
 
@@ -77,6 +78,28 @@ To uninstall AltCmd and remove its startup entry while keeping user configuratio
 
 AltCmd is an interactive desktop application that needs access to the current user's desktop and displays a tray icon. It therefore uses the current user's `HKCU\...\Run` registry entry to start at sign-in; the same method works on Windows 10 and 11. Windows services run in a non-interactive session and are not suitable for tray applications or a replacement for starting after user sign-in.
 
+## Windows Defender false positives and developer setup
+
+The current build script does not Authenticode-sign the executable. AltCmd does register itself to run at sign-in by writing to the current user's `HKCU\...\Run` key. Because of this combination, behavior-based alerts such as `Behavior:Win32/Persistence.A!ml` are an expected possibility for the current unsigned build; the alert does not by itself mean the app is infected, but it also does not prove a false positive.
+
+AltCmd is open source, but open-source software can still be signed. The project does not currently have release signing configured. The [SignPath Foundation](https://signpath.org/) offers free code signing for eligible open-source projects, subject to application and approval; AltCmd is not currently integrated with the service. A signature helps establish publisher and file integrity, but cannot guarantee that Defender will stop alerting or replace security review.
+
+The default build output is `AltCmd-<VERSION>.exe` in the project root. First-run installation and `.\deploy.ps1` also copy the app to `%LOCALAPPDATA%\Programs\AltCmd\AltCmd.exe`; run-at-sign-in uses this installed copy.
+
+If Defender alerts:
+
+- Review the detection and affected file path in Windows Security **Protection history**. Confirm that the file came from the project's official GitHub Release or was built by you from trusted source.
+- Update Defender security intelligence and scan the file again. If the source is trusted but the detection persists, submit it to [Microsoft Security Intelligence for analysis](https://www.microsoft.com/en-us/wdsi/filesubmission). After Microsoft reviews the file or updates detection, obtain it again from the official source or rebuild it.
+- Do not run a file whose origin you cannot verify. Do not disable protection or exclude the entire project or install directory just to dismiss the alert.
+
+To keep local build output separate from source, specify a dedicated directory:
+
+```powershell
+.\build.ps1 -OutputPath "$env:TEMP\AltCmd-dev-build\AltCmd.exe"
+```
+
+The build script creates the output directory. Scan files regardless of their location; AltCmd and its deployment script do not change Defender settings.
+
 ## Configuration
 
 AltCmd uses `os.UserConfigDir()`. On Windows, the configuration file is typically located at:
@@ -91,6 +114,7 @@ The file is created automatically on first launch. Example:
 	"game_mode_enabled": false,
 	"auto_start": true,
 	"show_console": false,
+	"language": "",
 	"game_processes": [
 		"valorant.exe",
 		"cs2.exe"
@@ -134,13 +158,13 @@ Examples of `combo` values:
 - `Alt+F4`
 - `Alt+BACKTICK`
 
-The shortcut settings window currently accepts only `Alt+key` combinations and can only edit or remove existing shortcuts; it does not add shortcuts. `enabled` is a mutually exclusive Boolean state: `true` enables a shortcut and `false` disables it. Disabled shortcuts are not registered or executed. Select **Probe conflicts** to check for conflicts with Windows registered global hotkeys and mark results in the list. Windows does not provide an API to identify which process registered a hotkey. The probe also cannot detect shortcuts handled internally by applications or conflicts with other low-level keyboard hooks. An unavailable probe result does not necessarily mean that a shortcut is invalid or in conflict.
+The **Settings** window currently accepts only `Alt+key` combinations and can only edit or remove existing shortcuts; it does not add shortcuts. Choose **System default** or a language manually at the bottom of the window. The selection is saved in the `language` configuration field; an empty string follows the Windows display language. `enabled` is a mutually exclusive Boolean state: `true` enables a shortcut and `false` disables it. Disabled shortcuts are not registered or executed. Select **Check conflicts** to check for conflicts with Windows registered global hotkeys and mark results in the list. Windows does not provide an API to identify which process registered a hotkey. The probe also cannot detect shortcuts handled internally by applications or conflicts with other low-level keyboard hooks. An unavailable probe result does not necessarily mean that a shortcut is invalid or in conflict.
 
 On first launch, older configurations are upgraded automatically: enabled `Alt+F`, `Alt+R`, and `Alt+N` shortcuts are added when no mappings exist. Existing mappings for those shortcuts are preserved.
 
 After editing the JSON file manually, select **Reload configuration** from the tray menu to apply the changes. In the settings window, select **Save and apply** to save and apply changes immediately.
 
-The shortcut settings window shows the current game process list and lets you add or remove entries. Adding a game automatically enables game mode. When a listed game is in the foreground, Alt shortcut mappings are suspended. The list is saved in the user configuration.
+The Settings window shows the current game process list and lets you add or remove entries. Adding a game automatically enables game mode. When a listed game is in the foreground, Alt shortcut mappings are suspended. The list is saved in the user configuration.
 
 `switch_window` cycles through top-level windows owned by the foreground application. It is similar to switching between windows within an application on macOS, but it is not a system-wide replacement for `Alt+Tab`.
 

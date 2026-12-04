@@ -71,6 +71,7 @@ const (
 	settingsSaveID     = 2009
 	settingsCancelID   = 2010
 	settingsGameListID = 2013
+	settingsLanguageID = 2014
 	aboutJoinGroupID   = 3001
 	aboutGitHubID      = 3002
 	aboutCloseID       = 3003
@@ -134,19 +135,19 @@ var (
 		value string
 		label string
 	}{
-		{hotkeyActionCopy, "复制"},
-		{hotkeyActionFind, "查找"},
-		{hotkeyActionRefresh, "刷新"},
-		{hotkeyActionPaste, "粘贴"},
-		{hotkeyActionCut, "剪切"},
-		{hotkeyActionUndo, "撤销"},
-		{hotkeyActionSave, "保存"},
-		{hotkeyActionSelectAll, "全选"},
-		{hotkeyActionNew, "新建"},
-		{hotkeyActionNewTab, "新建标签页"},
-		{hotkeyActionCloseTab, "关闭标签页"},
-		{hotkeyActionCloseWindow, "关闭窗口"},
-		{hotkeyActionSwitchWindow, "切换应用窗口"},
+		{hotkeyActionCopy, "action_copy"},
+		{hotkeyActionFind, "action_find"},
+		{hotkeyActionRefresh, "action_refresh"},
+		{hotkeyActionPaste, "action_paste"},
+		{hotkeyActionCut, "action_cut"},
+		{hotkeyActionUndo, "action_undo"},
+		{hotkeyActionSave, "action_save"},
+		{hotkeyActionSelectAll, "action_select_all"},
+		{hotkeyActionNew, "action_new"},
+		{hotkeyActionNewTab, "action_new_tab"},
+		{hotkeyActionCloseTab, "action_close_tab"},
+		{hotkeyActionCloseWindow, "action_close_window"},
+		{hotkeyActionSwitchWindow, "action_switch_window"},
 	}
 )
 
@@ -195,7 +196,7 @@ func (a *app) showSettingsWindow() error {
 	if err != nil {
 		return err
 	}
-	title, err := windows.UTF16PtrFromString("AltCmd 快捷键设置")
+	title, err := windows.UTF16PtrFromString(tr(a.currentLanguage(), "settings_title"))
 	if err != nil {
 		return err
 	}
@@ -205,7 +206,7 @@ func (a *app) showSettingsWindow() error {
 		uintptr(unsafe.Pointer(className)),
 		uintptr(unsafe.Pointer(title)),
 		wsOverlapped|wsVisible,
-		100, 100, 700, 600,
+		100, 100, 700, 680,
 		0, 0, hInstance, 0,
 	)
 	if hwnd == 0 {
@@ -255,18 +256,19 @@ func registerSettingsWindowClass() error {
 
 func (a *app) createSettingsControls() error {
 	var err error
+	language := a.currentLanguage()
 	a.settingsList, err = createSettingsControl("LISTBOX", "", wsChild|wsVisible|wsBorder|wsVScroll|wsHScroll|wsTabStop|lbsNotify|lbsHasStrings, 20, 20, 285, 365, settingsListID, 0)
 	if err != nil {
 		return err
 	}
-	if _, err = createSettingsControl("STATIC", "快捷键组合（例如 Alt+C）", wsChild|wsVisible, 325, 25, 300, 22, 0, 0); err != nil {
+	if _, err = createSettingsControl("STATIC", tr(language, "settings_shortcut"), wsChild|wsVisible, 325, 25, 300, 22, 0, 0); err != nil {
 		return err
 	}
 	a.settingsCombo, err = createSettingsControl("EDIT", "", wsChild|wsVisible|wsBorder|wsTabStop|esAutoHScroll, 325, 50, 330, 28, settingsComboID, wsExClientEdge)
 	if err != nil {
 		return err
 	}
-	if _, err = createSettingsControl("STATIC", "执行动作", wsChild|wsVisible, 325, 95, 300, 22, 0, 0); err != nil {
+	if _, err = createSettingsControl("STATIC", tr(language, "settings_action"), wsChild|wsVisible, 325, 95, 300, 22, 0, 0); err != nil {
 		return err
 	}
 	a.settingsAction, err = createSettingsControl("COMBOBOX", "", wsChild|wsVisible|wsTabStop|cbsDropDown|cbsHasStrings, 325, 120, 330, 220, settingsActionID, wsExClientEdge)
@@ -274,29 +276,29 @@ func (a *app) createSettingsControls() error {
 		return err
 	}
 	for _, action := range settingsActions {
-		addSettingsString(a.settingsAction, cbAddString, action.label)
+		addSettingsString(a.settingsAction, cbAddString, tr(language, action.label))
 	}
 	procSendMessageW.Call(uintptr(a.settingsAction), cbSetCurSel, 0, 0)
 
-	a.settingsEnabled, err = createSettingsControl("BUTTON", "启用此快捷键", wsChild|wsVisible|wsTabStop|bsAutoCheck, 325, 165, 200, 28, settingsEnableID, 0)
+	a.settingsEnabled, err = createSettingsControl("BUTTON", tr(language, "settings_enabled"), wsChild|wsVisible|wsTabStop|bsAutoCheck, 325, 165, 200, 28, settingsEnableID, 0)
 	if err != nil {
 		return err
 	}
 	procSendMessageW.Call(uintptr(a.settingsEnabled), bmSetCheck, bstChecked, 0)
 
-	if _, err = createSettingsControl("STATIC", "当前仅支持 Alt+按键；冲突探测不能识别占用软件名称。", wsChild|wsVisible, 325, 210, 330, 38, 0, 0); err != nil {
+	if _, err = createSettingsControl("STATIC", tr(language, "settings_hint"), wsChild|wsVisible, 325, 210, 330, 38, 0, 0); err != nil {
 		return err
 	}
-	if _, err = createSettingsControl("BUTTON", "更新选中项", wsChild|wsVisible|wsTabStop, 325, 260, 115, 32, settingsUpdateID, 0); err != nil {
+	if _, err = createSettingsControl("BUTTON", tr(language, "settings_update"), wsChild|wsVisible|wsTabStop, 325, 260, 150, 32, settingsUpdateID, 0); err != nil {
 		return err
 	}
-	if _, err = createSettingsControl("BUTTON", "删除选中项", wsChild|wsVisible|wsTabStop, 325, 305, 125, 32, settingsRemoveID, 0); err != nil {
+	if _, err = createSettingsControl("BUTTON", tr(language, "settings_remove"), wsChild|wsVisible|wsTabStop, 325, 305, 160, 32, settingsRemoveID, 0); err != nil {
 		return err
 	}
-	if _, err = createSettingsControl("BUTTON", "探测冲突", wsChild|wsVisible|wsTabStop, 465, 305, 120, 32, settingsProbeID, 0); err != nil {
+	if _, err = createSettingsControl("BUTTON", tr(language, "settings_probe"), wsChild|wsVisible|wsTabStop, 495, 305, 160, 32, settingsProbeID, 0); err != nil {
 		return err
 	}
-	if _, err = createSettingsControl("STATIC", "更新项目后点“探测冲突”；保存后立即生效。", wsChild|wsVisible, 325, 350, 330, 38, 0, 0); err != nil {
+	if _, err = createSettingsControl("STATIC", tr(language, "settings_save_hint"), wsChild|wsVisible, 325, 350, 330, 38, 0, 0); err != nil {
 		return err
 	}
 	a.settingsGameStatus, err = createSettingsControl("STATIC", "", wsChild|wsVisible, 325, 390, 330, 22, 0, 0)
@@ -307,16 +309,38 @@ func (a *app) createSettingsControls() error {
 	if err != nil {
 		return err
 	}
-	if _, err = createSettingsControl("BUTTON", "添加游戏程序...", wsChild|wsVisible|wsTabStop, 325, 485, 145, 30, settingsAddGameID, 0); err != nil {
+	if _, err = createSettingsControl("BUTTON", tr(language, "settings_add_game"), wsChild|wsVisible|wsTabStop, 325, 485, 145, 30, settingsAddGameID, 0); err != nil {
 		return err
 	}
-	if _, err = createSettingsControl("BUTTON", "删除选中游戏", wsChild|wsVisible|wsTabStop, 480, 485, 145, 30, settingsRemoveGameID, 0); err != nil {
+	if _, err = createSettingsControl("BUTTON", tr(language, "settings_remove_game"), wsChild|wsVisible|wsTabStop, 480, 485, 175, 30, settingsRemoveGameID, 0); err != nil {
 		return err
 	}
-	if _, err = createSettingsControl("BUTTON", "保存并应用", wsChild|wsVisible|wsTabStop, 435, 520, 115, 34, settingsSaveID, 0); err != nil {
+	if _, err = createSettingsControl("STATIC", tr(language, "settings_language"), wsChild|wsVisible, 325, 555, 90, 22, 0, 0); err != nil {
 		return err
 	}
-	if _, err = createSettingsControl("BUTTON", "取消", wsChild|wsVisible|wsTabStop, 565, 520, 90, 34, settingsCancelID, 0); err != nil {
+	a.settingsLanguage, err = createSettingsControl("COMBOBOX", "", wsChild|wsVisible|wsTabStop|cbsDropDown|cbsHasStrings, 420, 550, 235, 180, settingsLanguageID, wsExClientEdge)
+	if err != nil {
+		return err
+	}
+	addSettingsString(a.settingsLanguage, cbAddString, tr(language, "language_system"))
+	selectedLanguage := 0
+	if configured := normalizeLanguage(a.cfg.Language); configured != "" {
+		for i, option := range supportedLanguages {
+			addSettingsString(a.settingsLanguage, cbAddString, languageDisplayName(option.code, language))
+			if option.code == configured {
+				selectedLanguage = i + 1
+			}
+		}
+	} else {
+		for _, option := range supportedLanguages {
+			addSettingsString(a.settingsLanguage, cbAddString, languageDisplayName(option.code, language))
+		}
+	}
+	procSendMessageW.Call(uintptr(a.settingsLanguage), cbSetCurSel, uintptr(selectedLanguage), 0)
+	if _, err = createSettingsControl("BUTTON", tr(language, "settings_save"), wsChild|wsVisible|wsTabStop, 375, 590, 180, 34, settingsSaveID, 0); err != nil {
+		return err
+	}
+	if _, err = createSettingsControl("BUTTON", tr(language, "settings_cancel"), wsChild|wsVisible|wsTabStop, 565, 590, 90, 34, settingsCancelID, 0); err != nil {
 		return err
 	}
 	a.updateGameStatus()
@@ -396,6 +420,7 @@ func settingsWindowProc(hwnd uintptr, message uint32, wParam, lParam uintptr) ui
 			appState.settingsCombo = 0
 			appState.settingsAction = 0
 			appState.settingsEnabled = 0
+			appState.settingsLanguage = 0
 			appState.settingsDraft = nil
 			appState.settingsConflicts = nil
 			appState.settingsSelected = -1
@@ -411,14 +436,14 @@ func settingsWindowProc(hwnd uintptr, message uint32, wParam, lParam uintptr) ui
 func (a *app) refreshSettingsList() {
 	procSendMessageW.Call(uintptr(a.settingsList), lbResetContent, 0, 0)
 	for i, item := range a.settingsDraft {
-		status := "启用"
+		status := tr(a.currentLanguage(), "status_enabled")
 		if !item.Enabled {
-			status = "禁用"
+			status = tr(a.currentLanguage(), "status_disabled")
 		}
-		action := settingsActionLabel(item.Action)
+		action := settingsActionLabel(a.currentLanguage(), item.Action)
 		conflict := ""
 		if result, ok := a.settingsConflicts[i]; ok {
-			conflict = "    [" + result + "]"
+			conflict = "    [" + conflictStatusLabel(a.currentLanguage(), result) + "]"
 		}
 		addSettingsString(a.settingsList, lbAddString, fmt.Sprintf("%s    %s    [%s]%s", item.Combo, action, status, conflict))
 	}
@@ -438,7 +463,7 @@ func (a *app) loadSettingsSelection(index int) {
 	item := a.settingsDraft[index]
 	if err := setWindowText(a.settingsCombo, item.Combo); err != nil {
 		setWindowText(a.settingsCombo, "")
-		showSettingsMessage(a.settingsHwnd, "该快捷键包含无法显示的字符，请重新输入并更新。", true)
+		showSettingsMessage(a.settingsHwnd, tr(a.currentLanguage(), "msg_invalid_character"), true)
 	}
 	actionIndex := -1
 	for i, action := range settingsActions {
@@ -459,15 +484,15 @@ func (a *app) readSettingsEntry() (hotkeyConfig, error) {
 	combo := strings.TrimSpace(getWindowText(a.settingsCombo))
 	mods, _, err := parseCombo(combo)
 	if err != nil {
-		return hotkeyConfig{}, fmt.Errorf("快捷键格式无效：%w", err)
+		return hotkeyConfig{}, fmt.Errorf(tr(a.currentLanguage(), "msg_invalid_format"), err)
 	}
 	if mods != modAlt {
-		return hotkeyConfig{}, errors.New("当前仅支持 Alt+按键组合，例如 Alt+C")
+		return hotkeyConfig{}, errors.New(tr(a.currentLanguage(), "msg_only_alt"))
 	}
 	selected, _, _ := procSendMessageW.Call(uintptr(a.settingsAction), cbGetCurSel, 0, 0)
 	actionIndex := int(int32(selected))
 	if actionIndex < 0 || actionIndex >= len(settingsActions) {
-		return hotkeyConfig{}, errors.New("请选择一个执行动作")
+		return hotkeyConfig{}, errors.New(tr(a.currentLanguage(), "msg_select_action"))
 	}
 	enabled, _, _ := procSendMessageW.Call(uintptr(a.settingsEnabled), bmGetCheck, 0, 0)
 	return hotkeyConfig{
@@ -479,7 +504,7 @@ func (a *app) readSettingsEntry() (hotkeyConfig, error) {
 
 func (a *app) updateSettingsEntry() {
 	if a.settingsSelected < 0 || a.settingsSelected >= len(a.settingsDraft) {
-		showSettingsMessage(a.settingsHwnd, "请先选择要更新的快捷键。", true)
+		showSettingsMessage(a.settingsHwnd, tr(a.currentLanguage(), "msg_select_update"), true)
 		return
 	}
 	item, err := a.readSettingsEntry()
@@ -495,7 +520,7 @@ func (a *app) updateSettingsEntry() {
 
 func (a *app) removeSettingsEntry() {
 	if a.settingsSelected < 0 || a.settingsSelected >= len(a.settingsDraft) {
-		showSettingsMessage(a.settingsHwnd, "请先选择要删除的快捷键。", true)
+		showSettingsMessage(a.settingsHwnd, tr(a.currentLanguage(), "msg_select_delete"), true)
 		return
 	}
 	a.settingsDraft = append(a.settingsDraft[:a.settingsSelected], a.settingsDraft[a.settingsSelected+1:]...)
@@ -514,16 +539,16 @@ func (a *app) probeSettingsConflicts() {
 			log.Printf("probe global hotkey %s failed: %v", a.settingsDraft[index].Combo, err)
 		}
 		return conflict, err
-	})
+	}, a.currentLanguage())
 	a.settingsConflicts = conflicts
 	a.refreshSettingsList()
 	if len(messages) == 0 {
-		showSettingsMessage(a.settingsHwnd, "未发现可探测的 Windows 全局热键冲突。\n此探测无法检查应用内部快捷键或其他低层键盘钩子。", false)
+		showSettingsMessage(a.settingsHwnd, tr(a.currentLanguage(), "conflict_none"), false)
 		return
 	}
 	showSettingsMessage(
 		a.settingsHwnd,
-		"探测结果：\n"+strings.Join(messages, "\n")+"\n\n“无法探测”不代表配置错误或存在冲突。Windows 不提供全局热键占用进程的查询接口，因此无法显示具体占用软件。",
+		fmt.Sprintf(tr(a.currentLanguage(), "conflict_results"), strings.Join(messages, "\n")),
 		false,
 	)
 }
@@ -531,7 +556,7 @@ func (a *app) probeSettingsConflicts() {
 func (a *app) addGameExecutable() {
 	path, selected, err := selectGameExecutable(a.settingsHwnd)
 	if err != nil {
-		showSettingsMessage(a.settingsHwnd, "选择游戏程序失败：\n"+err.Error(), true)
+		showSettingsMessage(a.settingsHwnd, fmt.Sprintf(tr(a.currentLanguage(), "msg_choose_game_failed"), err), true)
 		return
 	}
 	if !selected {
@@ -542,12 +567,12 @@ func (a *app) addGameExecutable() {
 	cfg.GameProcesses = append([]string(nil), a.cfg.GameProcesses...)
 	added, processName := addGameProcess(&cfg, path)
 	if !added && cfg.GameModeEnabled {
-		showSettingsMessage(a.settingsHwnd, processName+" 已在游戏名单中。", false)
+		showSettingsMessage(a.settingsHwnd, fmt.Sprintf(tr(a.currentLanguage(), "msg_game_duplicate"), processName), false)
 		return
 	}
 	cfg.GameModeEnabled = true
 	if err := saveConfig(a.configPath, cfg); err != nil {
-		showSettingsMessage(a.settingsHwnd, "保存游戏名单失败：\n"+err.Error(), true)
+		showSettingsMessage(a.settingsHwnd, fmt.Sprintf(tr(a.currentLanguage(), "msg_save_games_failed"), err), true)
 		return
 	}
 
@@ -557,11 +582,11 @@ func (a *app) addGameExecutable() {
 	if added {
 		showSettingsMessage(
 			a.settingsHwnd,
-			fmt.Sprintf("已添加 %s，并自动开启游戏模式。\n该程序成为前台窗口时，Alt 快捷键映射会暂停。", processName),
+			fmt.Sprintf(tr(a.currentLanguage(), "msg_game_added"), processName),
 			false,
 		)
 	} else {
-		showSettingsMessage(a.settingsHwnd, "游戏模式已开启。", false)
+		showSettingsMessage(a.settingsHwnd, tr(a.currentLanguage(), "msg_game_mode_enabled"), false)
 	}
 }
 
@@ -572,23 +597,27 @@ func (a *app) removeSelectedGameProcess() {
 	cfg.GameProcesses = append([]string(nil), a.cfg.GameProcesses...)
 	processName, removed := removeGameProcess(&cfg, index)
 	if !removed {
-		showSettingsMessage(a.settingsHwnd, "请先选择要删除的游戏程序。", true)
+		showSettingsMessage(a.settingsHwnd, tr(a.currentLanguage(), "msg_select_game_delete"), true)
 		return
 	}
 	if err := saveConfig(a.configPath, cfg); err != nil {
-		showSettingsMessage(a.settingsHwnd, "保存游戏名单失败：\n"+err.Error(), true)
+		showSettingsMessage(a.settingsHwnd, fmt.Sprintf(tr(a.currentLanguage(), "msg_save_games_failed"), err), true)
 		return
 	}
 
 	a.cfg = cfg
 	a.updateGameStatus()
 	a.refreshGameProcessList()
-	showSettingsMessage(a.settingsHwnd, processName+" 已从游戏名单中删除。", false)
+	showSettingsMessage(a.settingsHwnd, fmt.Sprintf(tr(a.currentLanguage(), "msg_game_removed"), processName), false)
 }
 
 func selectGameExecutable(owner windows.Handle) (string, bool, error) {
-	filter := append(utf16.Encode([]rune("Applications (*.exe)\x00*.exe\x00All files (*.*)\x00*.*\x00")), 0)
-	title, err := windows.UTF16PtrFromString("选择游戏可执行文件")
+	language := languageEnglish
+	if appState != nil {
+		language = appState.currentLanguage()
+	}
+	filter := append(utf16.Encode([]rune(tr(language, "msg_applications_filter"))), 0)
+	title, err := windows.UTF16PtrFromString(tr(language, "msg_choose_game"))
 	if err != nil {
 		return "", false, err
 	}
@@ -612,7 +641,7 @@ func selectGameExecutable(owner windows.Handle) (string, bool, error) {
 	}
 	path := windows.UTF16ToString(fileBuffer)
 	if !strings.EqualFold(filepath.Ext(path), ".exe") {
-		return "", false, errors.New("所选文件不是 .exe 可执行文件")
+		return "", false, errors.New(tr(language, "msg_not_exe"))
 	}
 	return path, true, nil
 }
@@ -651,7 +680,7 @@ func (a *app) updateGameStatus() {
 	}
 	if err := setWindowText(
 		a.settingsGameStatus,
-		fmt.Sprintf("游戏名单：%d 个；命中前台进程时自动暂停映射。", len(a.cfg.GameProcesses)),
+		fmt.Sprintf(tr(a.currentLanguage(), "settings_game_status"), len(a.cfg.GameProcesses)),
 	); err != nil {
 		log.Printf("update game process status failed: %v", err)
 	}
@@ -670,43 +699,48 @@ func (a *app) refreshGameProcessList() {
 func inspectHotkeyConflicts(
 	hotkeys []hotkeyConfig,
 	probe func(index int, mods, key uint) (bool, error),
+	languages ...string,
 ) (map[int]string, []string) {
+	language := languageSimplified
+	if len(languages) > 0 {
+		language = languages[0]
+	}
 	results := make(map[int]string)
 	messages := make([]string, 0)
 	seen := make(map[string]int)
 
 	for i, item := range hotkeys {
 		if !item.Enabled {
-			results[i] = "未启用"
+			results[i] = tr(language, "conflict_not_enabled")
 			continue
 		}
 		mods, key, err := parseCombo(item.Combo)
 		if err != nil || mods != modAlt {
-			results[i] = "组合无效"
-			messages = append(messages, fmt.Sprintf("%s：组合无效或不支持", item.Combo))
+			results[i] = tr(language, "conflict_invalid")
+			messages = append(messages, fmt.Sprintf(tr(language, "conflict_invalid_message"), item.Combo))
 			continue
 		}
 		signature := fmt.Sprintf("%d:%d", mods, key)
 		if previous, ok := seen[signature]; ok {
-			results[previous] = "配置重复"
-			results[i] = "配置重复"
-			messages = append(messages, fmt.Sprintf("%s：与配置第 %d 项重复", item.Combo, previous+1))
+			results[previous] = tr(language, "conflict_duplicate")
+			results[i] = tr(language, "conflict_duplicate")
+			messages = append(messages, fmt.Sprintf(tr(language, "conflict_duplicate_message"), item.Combo, previous+1))
 			continue
 		}
 		seen[signature] = i
 
 		conflict, err := probe(i, mods, key)
 		if err != nil {
-			results[i] = "无法探测"
-			messages = append(messages, fmt.Sprintf("%s：暂时无法确认是否冲突", item.Combo))
+			results[i] = tr(language, "conflict_unknown")
+			messages = append(messages, fmt.Sprintf(tr(language, "conflict_unknown_message"), item.Combo))
 			continue
 		}
 		if conflict {
-			results[i] = "系统热键冲突"
-			messages = append(messages, fmt.Sprintf("%s：Windows 全局热键已占用（占用者未知）", item.Combo))
+			results[i] = tr(language, "conflict_system")
+			messages = append(messages, fmt.Sprintf(tr(language, "conflict_system_message"), item.Combo))
 			continue
 		}
-		results[i] = "未发现系统冲突"
+		results[i] = tr(language, "conflict_clear")
 	}
 	return results, messages
 }
@@ -749,17 +783,17 @@ func (a *app) saveSettings() {
 	seen := make(map[string]struct{}, len(a.settingsDraft))
 	for i, item := range a.settingsDraft {
 		if !isSupportedAction(item.Action) {
-			showSettingsMessage(a.settingsHwnd, fmt.Sprintf("第 %d 项动作不受支持。", i+1), true)
+			showSettingsMessage(a.settingsHwnd, fmt.Sprintf(tr(a.currentLanguage(), "msg_invalid_action_item"), i+1), true)
 			return
 		}
 		mods, key, err := parseCombo(item.Combo)
 		if err != nil || mods != modAlt {
-			showSettingsMessage(a.settingsHwnd, fmt.Sprintf("第 %d 项快捷键无效；目前只支持 Alt+按键组合。", i+1), true)
+			showSettingsMessage(a.settingsHwnd, fmt.Sprintf(tr(a.currentLanguage(), "msg_invalid_shortcut_item"), i+1), true)
 			return
 		}
 		signature := fmt.Sprintf("%d:%d", mods, key)
 		if _, exists := seen[signature]; exists {
-			showSettingsMessage(a.settingsHwnd, fmt.Sprintf("第 %d 项快捷键与其他项目重复。", i+1), true)
+			showSettingsMessage(a.settingsHwnd, fmt.Sprintf(tr(a.currentLanguage(), "msg_duplicate_shortcut_item"), i+1), true)
 			return
 		}
 		seen[signature] = struct{}{}
@@ -767,25 +801,44 @@ func (a *app) saveSettings() {
 
 	cfg := a.cfg
 	cfg.Hotkeys = append([]hotkeyConfig(nil), a.settingsDraft...)
+	languageSelection, _, _ := procSendMessageW.Call(uintptr(a.settingsLanguage), cbGetCurSel, 0, 0)
+	selectedLanguage := int(int32(languageSelection))
+	cfg.Language = ""
+	if selectedLanguage > 0 && selectedLanguage <= len(supportedLanguages) {
+		cfg.Language = supportedLanguages[selectedLanguage-1].code
+	}
 	if err := saveConfig(a.configPath, cfg); err != nil {
-		showSettingsMessage(a.settingsHwnd, "保存配置失败：\n"+err.Error(), true)
+		showSettingsMessage(a.settingsHwnd, fmt.Sprintf(tr(a.currentLanguage(), "msg_save_config_failed"), err), true)
 		return
 	}
 	a.cfg = cfg
+	a.language = configuredOrSystemLanguage(cfg.Language)
 	a.registerHotkeys()
 	if err := applyAutoStart(a.cfg.AutoStart); err != nil {
-		showSettingsMessage(a.settingsHwnd, "快捷键配置已保存并生效，但更新开机自启动失败：\n"+err.Error(), false)
+		showSettingsMessage(a.settingsHwnd, fmt.Sprintf(tr(a.currentLanguage(), "msg_settings_saved_startup_failed"), err), false)
 	}
 	procDestroyWindow.Call(uintptr(a.settingsHwnd))
 }
 
-func settingsActionLabel(value string) string {
+func settingsActionLabel(language, value string) string {
 	for _, action := range settingsActions {
 		if action.value == value {
-			return action.label
+			return tr(language, action.label)
 		}
 	}
 	return value
+}
+
+func conflictStatusLabel(language, status string) string {
+	for _, key := range []string{
+		"conflict_not_enabled", "conflict_invalid", "conflict_duplicate",
+		"conflict_unknown", "conflict_system", "conflict_clear",
+	} {
+		if status == tr(languageSimplified, key) {
+			return tr(language, key)
+		}
+	}
+	return status
 }
 
 func addSettingsString(hwnd windows.Handle, message uintptr, text string) {
@@ -817,7 +870,11 @@ func getWindowText(hwnd windows.Handle) string {
 
 func showSettingsMessage(hwnd windows.Handle, text string, isError bool) {
 	message, messageErr := windows.UTF16PtrFromString(text)
-	title, titleErr := windows.UTF16PtrFromString("AltCmd 设置")
+	titleText := "AltCmd Settings"
+	if appState != nil {
+		titleText = tr(appState.currentLanguage(), "settings_title")
+	}
+	title, titleErr := windows.UTF16PtrFromString(titleText)
 	if messageErr != nil || titleErr != nil {
 		return
 	}
@@ -830,7 +887,11 @@ func showSettingsMessage(hwnd windows.Handle, text string, isError bool) {
 
 func showUpdateMessage(hwnd windows.Handle, text string, isError bool) {
 	message, messageErr := windows.UTF16PtrFromString(text)
-	title, titleErr := windows.UTF16PtrFromString("AltCmd 更新")
+	language := languageEnglish
+	if appState != nil {
+		language = appState.currentLanguage()
+	}
+	title, titleErr := windows.UTF16PtrFromString(tr(language, "menu_update"))
 	if messageErr != nil || titleErr != nil {
 		return
 	}
@@ -842,13 +903,17 @@ func showUpdateMessage(hwnd windows.Handle, text string, isError bool) {
 }
 
 func showUpdateDownloadPrompt(hwnd windows.Handle, latestVersion string) (skipVersion bool) {
+	language := languageEnglish
+	if appState != nil {
+		language = appState.currentLanguage()
+	}
 	text := fmt.Sprintf(
-		"发现新版本 AltCmd %s（当前版本 %s）。\n\n选择“是”打开 GitHub 网站升级。\n选择“否”跳过此版本，下个版本再提醒。\n\n程序不会自动下载或安装更新。\n下载后请先退出当前 AltCmd，再运行新版本。",
+		tr(language, "msg_new_version"),
 		latestVersion,
 		applicationVersion,
 	)
 	message, messageErr := windows.UTF16PtrFromString(text)
-	title, titleErr := windows.UTF16PtrFromString("AltCmd 更新")
+	title, titleErr := windows.UTF16PtrFromString(tr(language, "menu_update"))
 	if messageErr != nil || titleErr != nil {
 		return false
 	}
@@ -861,7 +926,7 @@ func showUpdateDownloadPrompt(hwnd windows.Handle, latestVersion string) (skipVe
 	switch choice {
 	case idYes:
 		if err := openURL(uintptr(hwnd), releaseDownloadURL); err != nil {
-			showUpdateMessage(hwnd, "打开下载页面失败：\n"+err.Error(), true)
+			showUpdateMessage(hwnd, fmt.Sprintf(tr(language, "msg_open_download_failed"), err), true)
 		}
 	case idNo:
 		return true
@@ -886,7 +951,7 @@ func showAboutDialog(hwnd windows.Handle) error {
 	if err != nil {
 		return fmt.Errorf("format about window class failed: %w", err)
 	}
-	title, err := windows.UTF16PtrFromString("关于 AltCmd")
+	title, err := windows.UTF16PtrFromString(tr(appState.currentLanguage(), "about_title"))
 	if err != nil {
 		return fmt.Errorf("format about window title failed: %w", err)
 	}
@@ -950,29 +1015,33 @@ func registerAboutWindowClass() error {
 }
 
 func createAboutControls(parent windows.Handle) error {
+	language := languageEnglish
+	if appState != nil {
+		language = appState.currentLanguage()
+	}
 	if _, err := createAboutControl(parent, "STATIC", fmt.Sprintf("AltCmd %s", applicationVersion), wsChild|wsVisible, 24, 24, 380, 30, 0); err != nil {
 		return err
 	}
-	if _, err := createAboutControl(parent, "STATIC", "Windows 常驻托盘快捷键工具", wsChild|wsVisible, 24, 62, 380, 24, 0); err != nil {
+	if _, err := createAboutControl(parent, "STATIC", tr(language, "about_description"), wsChild|wsVisible, 24, 62, 380, 24, 0); err != nil {
 		return err
 	}
-	if _, err := createAboutControl(parent, "STATIC", "QQ群：1102396065（点击复制）", wsChild|wsVisible|wsTabStop|ssNotify, 24, 110, 340, 26, aboutJoinGroupID); err != nil {
+	if _, err := createAboutControl(parent, "STATIC", tr(language, "about_group"), wsChild|wsVisible|wsTabStop|ssNotify, 24, 110, 340, 26, aboutJoinGroupID); err != nil {
 		return err
 	}
 	if _, err := createAboutControl(parent, "STATIC", "github.com/lylyong/AltCmd", wsChild|wsVisible|wsTabStop|ssNotify, 24, 150, 340, 26, aboutGitHubID); err != nil {
 		return err
 	}
-	status, err := createAboutControl(parent, "STATIC", "", wsChild|wsVisible, 24, 190, 175, 30, aboutStatusID)
+	status, err := createAboutControl(parent, "STATIC", "", wsChild|wsVisible, 24, 190, 180, 30, aboutStatusID)
 	if err != nil {
 		return err
 	}
 	if appState != nil {
 		appState.aboutStatus = status
 	}
-	if _, err := createAboutControl(parent, "BUTTON", "检查更新...", wsChild|wsVisible|wsTabStop, 210, 190, 110, 30, aboutCheckUpdateID); err != nil {
+	if _, err := createAboutControl(parent, "BUTTON", tr(language, "about_check_update"), wsChild|wsVisible|wsTabStop, 205, 190, 120, 30, aboutCheckUpdateID); err != nil {
 		return err
 	}
-	if _, err := createAboutControl(parent, "BUTTON", "关闭", wsChild|wsVisible|wsTabStop, 330, 190, 80, 30, aboutCloseID); err != nil {
+	if _, err := createAboutControl(parent, "BUTTON", tr(language, "about_close"), wsChild|wsVisible|wsTabStop, 335, 190, 75, 30, aboutCloseID); err != nil {
 		return err
 	}
 	return nil
@@ -1029,13 +1098,13 @@ func aboutWindowProc(hwnd uintptr, message uint32, wParam, lParam uintptr) uintp
 			switch controlID {
 			case aboutJoinGroupID:
 				if err := copyTextToClipboard(hwnd, "1102396065"); err != nil {
-					setAboutStatus("复制失败：" + err.Error())
+					setAboutStatus(fmt.Sprintf(tr(appState.currentLanguage(), "msg_clipboard_failed"), err))
 				} else {
-					setAboutStatus("群号已复制到剪贴板")
+					setAboutStatus(tr(appState.currentLanguage(), "msg_group_copied"))
 				}
 			case aboutGitHubID:
 				if err := openURL(hwnd, projectURL); err != nil {
-					showSettingsMessage(windows.Handle(hwnd), "打开 GitHub 页面失败：\n"+err.Error(), true)
+					showSettingsMessage(windows.Handle(hwnd), fmt.Sprintf(tr(appState.currentLanguage(), "msg_open_github_failed"), err), true)
 				}
 			case aboutCheckUpdateID:
 				appState.startUpdateCheck(true)
