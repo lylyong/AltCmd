@@ -14,6 +14,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 	"syscall"
@@ -1701,18 +1702,26 @@ func switchForegroundWindow() {
 		return
 	}
 
-	target := candidates[0]
-	for index, handle := range candidates {
-		if handle != fg {
-			continue
-		}
-		target = candidates[(index+1)%len(candidates)]
-		break
-	}
+	target := nextSwitchableWindow(candidates, fg)
 
 	if target != 0 && target != fg {
 		procSetForegroundWindow.Call(uintptr(target))
 	}
+}
+
+func nextSwitchableWindow(candidates []windows.Handle, current windows.Handle) windows.Handle {
+	sort.Slice(candidates, func(i, j int) bool {
+		return candidates[i] < candidates[j]
+	})
+	for index, handle := range candidates {
+		if handle == current {
+			return candidates[(index+1)%len(candidates)]
+		}
+	}
+	if len(candidates) > 0 {
+		return candidates[0]
+	}
+	return 0
 }
 
 func isSwitchableWindow(hwnd windows.Handle) bool {

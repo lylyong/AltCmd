@@ -11,7 +11,28 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+
+	"golang.org/x/sys/windows"
 )
+
+func TestNextSwitchableWindowCyclesDespiteZOrderChanges(t *testing.T) {
+	tests := []struct {
+		current windows.Handle
+		zOrder  []windows.Handle
+		want    windows.Handle
+	}{
+		{current: 10, zOrder: []windows.Handle{30, 10, 40, 20}, want: 20},
+		{current: 20, zOrder: []windows.Handle{20, 40, 10, 30}, want: 30},
+		{current: 30, zOrder: []windows.Handle{40, 30, 20, 10}, want: 40},
+		{current: 40, zOrder: []windows.Handle{40, 10, 30, 20}, want: 10},
+	}
+
+	for _, tt := range tests {
+		if got := nextSwitchableWindow(tt.zOrder, tt.current); got != tt.want {
+			t.Errorf("nextSwitchableWindow(%v, %d) = %d, want %d", tt.zOrder, tt.current, got, tt.want)
+		}
+	}
+}
 
 func TestConfigDefaultsAutoStartOnAndConsoleOff(t *testing.T) {
 	var cfg config
