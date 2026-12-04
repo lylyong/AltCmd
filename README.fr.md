@@ -6,6 +6,24 @@ AltCmd est un utilitaire Windows résident dans la zone de notification qui asso
 
 Version actuelle : **1.5.3**
 
+## Notes de version
+
+- **1.5.3** : correction du changement de fenêtre dans une application ; toutes les fenêtres sélectionnables de l’application active défilent désormais dans un ordre stable.
+- **1.5.1** : ajout des liens vers la page du projet et le profil de l’auteur dans le menu de notification.
+- **1.5.0** : ajout du chinois simplifié et traditionnel, de l’anglais, du japonais, du français et de l’allemand à l’interface des paramètres ; amélioration du script de compilation pour synchroniser les numéros de version des README traduits.
+- **1.4.0** : ajout de la recherche de mises à jour et d’une notification lorsqu’une nouvelle version est disponible.
+- **1.3.0** : ajout du raccourci `Alt+N` pour créer un élément ; les anciennes configurations sont mises à niveau avec les raccourcis par défaut manquants.
+- **1.2.3** : ajout de l’affichage et de la suppression des jeux dans les paramètres ; la fenêtre À propos permet de copier le numéro du groupe QQ et d’ouvrir la page du projet.
+- **1.2.2** : ajout d’un lien cliquable vers le groupe QQ dans la fenêtre À propos.
+- **1.2.1** : ajout de jeux à la liste depuis les paramètres ; les raccourcis sont suspendus lorsqu’un jeu répertorié est au premier plan.
+- **1.2.0** : ajout du raccourci `Alt+R` pour actualiser et centralisation de la gestion de la version de l’application.
+- **1.1.0** : correction du comportement du menu Windows lorsque la touche Alt est pressée seule et du basculement d’activation des raccourcis.
+- **1.0.2** : ajout d’une entrée À propos au menu de notification.
+- **1.0.1** : amélioration de la compilation et du déploiement pour éviter l’ouverture d’une console au démarrage ; la console de suivi ne s’affiche qu’à la demande.
+- **1.0.0** : première version stable, avec fonctionnement dans la zone de notification, raccourcis, configuration et démarrage à la connexion.
+
+Remarque : l’historique du dépôt ne contient pas de changement distinct pour la version **1.5.2**.
+
 ## Fonctionnalités
 
 - **Interface multilingue :** chinois simplifié et traditionnel, anglais, japonais, français et allemand. Par défaut, la langue d’affichage de Windows est utilisée ; le choix manuel se fait dans **Paramètres**.

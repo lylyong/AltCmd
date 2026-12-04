@@ -6,6 +6,24 @@ AltCmd ist ein Windows-Tool im Infobereich, das häufig verwendete Alt-Tastenkom
 
 Aktuelle Version: **1.5.3**
 
+## Versionshinweise
+
+- **1.5.3**: Fensterwechsel innerhalb einer Anwendung korrigiert; alle wechselbaren Fenster der aktuellen Anwendung werden jetzt in einer stabilen Reihenfolge durchlaufen.
+- **1.5.1**: Links zur Projektseite und zum Autorenprofil im Infobereich-Menü hinzugefügt.
+- **1.5.0**: Einstellungsoberfläche um vereinfachtes und traditionelles Chinesisch, Englisch, Japanisch, Französisch und Deutsch erweitert; Buildskript verbessert, damit die Versionsnummern in den übersetzten READMEs synchronisiert werden.
+- **1.4.0**: Suche nach Updates hinzugefügt; bei einer neuen Version wird eine Benachrichtigung angezeigt.
+- **1.3.0**: `Alt+N` zum Erstellen eines neuen Elements hinzugefügt; ältere Konfigurationen werden um fehlende Standard-Tastenkombinationen ergänzt.
+- **1.2.3**: Anzeige und Entfernen von Spielen in den Einstellungen hinzugefügt; im Infofenster kann die QQ-Gruppennummer kopiert und die Projektseite geöffnet werden.
+- **1.2.2**: Anklickbaren QQ-Gruppenlink im Infofenster hinzugefügt.
+- **1.2.1**: Spiele können über die Einstellungen zur Prozessliste hinzugefügt werden; Tastenkombinationen werden pausiert, solange ein gelistetes Spiel im Vordergrund ist.
+- **1.2.0**: `Alt+R` zum Aktualisieren hinzugefügt und die Versionsverwaltung der Anwendung zentralisiert.
+- **1.1.0**: Verhalten des Windows-Menüs bei allein gedrückter Alt-Taste und Umschalten der Tastenkombinationen korrigiert.
+- **1.0.2**: Infoeintrag zum Infobereich-Menü hinzugefügt.
+- **1.0.1**: Build und Bereitstellung verbessert, sodass beim Start keine Konsole erscheint; die Protokollkonsole wird nur bei Bedarf angezeigt.
+- **1.0.0**: Erste stabile Version mit Infobereichbetrieb, Tastenkombinationen, Konfiguration und Autostart bei der Anmeldung.
+
+Hinweis: Die Repository-Historie enthält keine eigenständigen Änderungen für **1.5.2**.
+
 ## Funktionen
 
 - **Mehrsprachige Oberfläche:** Vereinfachtes und traditionelles Chinesisch, Englisch, Japanisch, Französisch und Deutsch. Standardmäßig wird die Windows-Anzeigesprache verwendet; in **Einstellungen** kann eine Sprache manuell ausgewählt werden.

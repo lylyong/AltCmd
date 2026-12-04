@@ -6,6 +6,24 @@ AltCmd is a Windows system-tray utility that maps familiar Alt-based shortcuts t
 
 Current version: **1.5.3**
 
+## Release notes
+
+- **1.5.3**: Fixed in-app window switching to cycle through all switchable windows of the current application in a stable order.
+- **1.5.1**: Added project and author homepage links to the tray menu.
+- **1.5.0**: Added Simplified Chinese, Traditional Chinese, English, Japanese, French, and German to the settings UI; improved the build script to sync version numbers across localized READMEs.
+- **1.4.0**: Added update checks and notifications for new versions.
+- **1.3.0**: Added the `Alt+N` new-item shortcut; older configurations are upgraded with any missing default shortcuts.
+- **1.2.3**: Added viewing and removing game processes in Settings; the About window can copy the QQ group number and open the project homepage.
+- **1.2.2**: Added a clickable QQ group link to the About window.
+- **1.2.1**: Added games to the process list from Settings, suspending shortcut mappings while a listed game is in the foreground.
+- **1.2.0**: Added the `Alt+R` refresh shortcut and centralized application version management.
+- **1.1.0**: Fixed Windows menu behavior when Alt is pressed by itself and fixed shortcut enable/disable toggling.
+- **1.0.2**: Added an About item to the tray menu.
+- **1.0.1**: Improved building and deployment so no console appears at startup; the trace console is shown only on demand.
+- **1.0.0**: First stable release, with system-tray operation, shortcut mapping, configuration, and run-at-sign-in support.
+
+Note: The repository history contains no distinct changes for **1.5.2**.
+
 ## Features
 
 - **Localized UI:** Simplified Chinese, Traditional Chinese, English, Japanese, French, and German. The default follows the Windows display language; choose another language in **Settings**.
