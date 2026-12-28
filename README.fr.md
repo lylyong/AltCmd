@@ -4,10 +4,11 @@
 
 AltCmd est un utilitaire Windows résident dans la zone de notification qui associe des raccourcis avec Alt à des actions courantes de développement.
 
-Version actuelle : **1.5.3**
+Version actuelle : **1.5.4**
 
 ## Notes de version
 
+- **1.5.4** : correction des touches liées encore interceptées après activation manuelle du mode jeu ; les raccourcis reprennent lorsque le mode jeu est désactivé.
 - **1.5.3** : correction du changement de fenêtre dans une application ; toutes les fenêtres sélectionnables de l’application active défilent désormais dans un ordre stable.
 - **1.5.1** : ajout des liens vers la page du projet et le profil de l’auteur dans le menu de notification.
 - **1.5.0** : ajout du chinois simplifié et traditionnel, de l’anglais, du japonais, du français et de l’allemand à l’interface des paramètres ; amélioration du script de compilation pour synchroniser les numéros de version des README traduits.
