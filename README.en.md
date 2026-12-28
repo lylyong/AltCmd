@@ -4,10 +4,11 @@
 
 AltCmd is a Windows system-tray utility that maps familiar Alt-based shortcuts to common development actions.
 
-Current version: **1.5.3**
+Current version: **1.5.4**
 
 ## Release notes
 
+- **1.5.4**: Fixed bound keys remaining intercepted after game mode is enabled manually; shortcut mappings resume when game mode is disabled.
 - **1.5.3**: Fixed in-app window switching to cycle through all switchable windows of the current application in a stable order.
 - **1.5.1**: Added project and author homepage links to the tray menu.
 - **1.5.0**: Added Simplified Chinese, Traditional Chinese, English, Japanese, French, and German to the settings UI; improved the build script to sync version numbers across localized READMEs.
@@ -30,7 +31,7 @@ Note: The repository history contains no distinct changes for **1.5.2**.
 - **System tray:** Right-click the tray icon to open **Settings**, toggle game mode and startup behavior, show or hide the trace console, reload configuration, check for updates, view About information, open the project or author's homepage, or exit.
 
 - **Settings UI:** View, edit, enable or disable, and remove existing shortcuts; choose the interface language and configure other options. Changes take effect when saved. The UI uses built-in Windows controls and has no additional GUI dependencies. Supported on Windows 10 and 11.
-- **Game mode:** When enabled, shortcut actions are suspended while a process on the configured game list is in the foreground. Add a game's `.exe` from the Settings window to add its process name and automatically enable game mode.
+- **Game mode:** When enabled manually from the tray, AltCmd releases all bound keys and passes their original keyboard events to the foreground application. Add a game's `.exe` from the Settings window to add its process name and automatically enable game mode.
 - **JSON configuration:** Customize shortcut combinations and actions in a JSON configuration file.
 - **Run at sign-in:** Configure startup behavior in the settings file or toggle it from the tray menu.
 
@@ -182,7 +183,7 @@ On first launch, older configurations are upgraded automatically: enabled `Alt+F
 
 After editing the JSON file manually, select **Reload configuration** from the tray menu to apply the changes. In the settings window, select **Save and apply** to save and apply changes immediately.
 
-The Settings window shows the current game process list and lets you add or remove entries. Adding a game automatically enables game mode. When a listed game is in the foreground, Alt shortcut mappings are suspended. The list is saved in the user configuration.
+The Settings window shows the current game process list and lets you add or remove entries. Adding a game automatically enables game mode. When game mode is enabled manually from the tray, all bound Alt shortcuts are released and passed through unchanged; disabling game mode restores mappings. The list is saved in the user configuration.
 
 `switch_window` cycles through top-level windows owned by the foreground application. It is similar to switching between windows within an application on macOS, but it is not a system-wide replacement for `Alt+Tab`.
 

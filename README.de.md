@@ -4,10 +4,11 @@
 
 AltCmd ist ein Windows-Tool im Infobereich, das häufig verwendete Alt-Tastenkombinationen auf typische Entwicklungsaktionen abbildet.
 
-Aktuelle Version: **1.5.3**
+Aktuelle Version: **1.5.4**
 
 ## Versionshinweise
 
+- **1.5.4**: Belegungstasten werden nach manueller Aktivierung des Spielmodus nicht mehr abgefangen; Tastenkombinationen werden nach Deaktivierung des Spielmodus wiederhergestellt.
 - **1.5.3**: Fensterwechsel innerhalb einer Anwendung korrigiert; alle wechselbaren Fenster der aktuellen Anwendung werden jetzt in einer stabilen Reihenfolge durchlaufen.
 - **1.5.1**: Links zur Projektseite und zum Autorenprofil im Infobereich-Menü hinzugefügt.
 - **1.5.0**: Einstellungsoberfläche um vereinfachtes und traditionelles Chinesisch, Englisch, Japanisch, Französisch und Deutsch erweitert; Buildskript verbessert, damit die Versionsnummern in den übersetzten READMEs synchronisiert werden.

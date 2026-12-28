@@ -1382,6 +1382,17 @@ func (a *app) cancelPendingAltCombo() {
 	a.pendingByKey = [256]int{}
 }
 
+func (a *app) resetPendingAltForPassThrough() {
+	if a.syntheticAltInjected {
+		a.sendHookInput(keyEvent(uint16(vkMenu), false))
+		a.syntheticAltInjected = false
+	}
+	a.altDownPending = false
+	a.altDownVK = 0
+	a.altComboHandled = false
+	a.pendingByKey = [256]int{}
+}
+
 func isModifierKey(vk uint) bool {
 	switch vk {
 	case vkControl, vkLControl, vkRControl,
@@ -1395,6 +1406,10 @@ func isModifierKey(vk uint) bool {
 
 func lowLevelKeyboardProc(nCode int, wParam uintptr, lParam uintptr) uintptr {
 	if nCode != hcAction || appState == nil {
+		return callNextHook(nCode, wParam, lParam)
+	}
+	if appState.cfg.GameModeEnabled {
+		appState.resetPendingAltForPassThrough()
 		return callNextHook(nCode, wParam, lParam)
 	}
 	if appState.settingsHwnd != 0 {

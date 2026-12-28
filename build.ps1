@@ -19,32 +19,41 @@ foreach ($component in $version.Split('.')) {
 function Sync-DocumentationVersion {
 	param(
 		[string]$Path,
-		[string]$Pattern,
+		[string]$Prefix,
 		[string]$Version
 	)
 
 	$content = [System.IO.File]::ReadAllText($Path)
+	$Pattern = '(?m)^' + [regex]::Escape($Prefix) + '\d+\.\d+\.\d+\*\*(?=\r?$)'
 	$matches = [regex]::Matches($content, $Pattern)
 	if ($matches.Count -ne 1) {
 		throw "Expected exactly one version line in $Path, found $($matches.Count)."
 	}
 	$match = $matches[0]
-	$line = $match.Groups['prefix'].Value + $Version + $match.Groups['suffix'].Value
+	$line = $Prefix + $Version + '**'
 	$updatedContent = $content.Replace($match.Value, $line)
 	if ($updatedContent -cne $content) {
 		[System.IO.File]::WriteAllText($Path, $updatedContent, (New-Object System.Text.UTF8Encoding($false)))
 	}
 }
 
-$readmePath = Join-Path $projectDir 'README.md'
-Sync-DocumentationVersion -Path $readmePath -Pattern '(?m)^(?<prefix>[^\r\n]*\*\*)\d+\.\d+\.\d+(?<suffix>\*\*[^\r\n]*)$' -Version $version
+function ConstructUnicodePrefix {
+	param([int[]]$Codes)
+	return -join ($Codes | ForEach-Object { [char]$_ })
+}
 
-$readmeEnglishPath = Join-Path $projectDir 'README.en.md'
-Sync-DocumentationVersion -Path $readmeEnglishPath -Pattern '(?m)^(?<prefix>[^\r\n]*\*\*)\d+\.\d+\.\d+(?<suffix>\*\*[^\r\n]*)$' -Version $version
+$readmeVersions = [ordered]@{
+	'README.md' = ((ConstructUnicodePrefix @(0x5F53, 0x524D, 0x7248, 0x672C, 0xFF1A)) + '**')
+	'README.en.md' = 'Current version: **'
+	'README.zh-TW.md' = ((ConstructUnicodePrefix @(0x76EE, 0x524D, 0x7248, 0x672C, 0xFF1A)) + '**')
+	'README.ja.md' = ((ConstructUnicodePrefix @(0x73FE, 0x5728, 0x306E, 0x30D0, 0x30FC, 0x30B8, 0x30E7, 0x30F3)) + ': **')
+	'README.fr.md' = 'Version actuelle : **'
+	'README.de.md' = 'Aktuelle Version: **'
+}
 
-foreach ($readmeName in @('README.zh-TW.md', 'README.ja.md', 'README.fr.md', 'README.de.md')) {
+foreach ($readmeName in $readmeVersions.Keys) {
 	$localizedReadmePath = Join-Path $projectDir $readmeName
-	Sync-DocumentationVersion -Path $localizedReadmePath -Pattern '(?m)^(?<prefix>[^\r\n]*\*\*)\d+\.\d+\.\d+(?<suffix>\*\*[^\r\n]*)$' -Version $version
+	Sync-DocumentationVersion -Path $localizedReadmePath -Prefix $readmeVersions[$readmeName] -Version $version
 }
 
 $releaseNotesPath = Join-Path $projectDir 'RELEASE_NOTES.md'
